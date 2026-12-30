@@ -623,15 +623,15 @@ export class MacedoniaMap3D {
       this.hemiLight.groundColor.setHex(0x876e57);
       this.hemiLight.intensity = 0.92;
     } else {
-      // Сончево лето (основно)
+      // Сончево лето (основно) — богат контраст меѓу зелени шуми, сенки и снежни врвови
       this.scene.background.setHex(0x9bd6f7);
       this.scene.fog.color.setHex(0xcdebfb);
-      this.sunLight.position.set(6, 17, 6);
-      this.sunLight.color.setHex(0xfffbf0);
-      this.sunLight.intensity = 2.45;
-      this.hemiLight.color.setHex(0xeef8ff);
-      this.hemiLight.groundColor.setHex(0x93b078);
-      this.hemiLight.intensity = 1.08;
+      this.sunLight.position.set(10, 14, 7);
+      this.sunLight.color.setHex(0xfff7e6);
+      this.sunLight.intensity = 1.85;
+      this.hemiLight.color.setHex(0xdff3ff);
+      this.hemiLight.groundColor.setHex(0x5d7a4a);
+      this.hemiLight.intensity = 0.76;
     }
   }
 
