@@ -1,5 +1,5 @@
-// Скопски регион — „Градител на Камениот Мост“ (3D Three.js)
-// Прецизно спуштање бигорни камени блокови врз столбовите над реката Вардар.
+// Скопски крај — „Градител на Камениот Мост“ (Сончева 3D игра за деца)
+// 3 срца, светлечка зелена водилка за порамнување, златни искри и 8 слоеви.
 
 import * as THREE from 'three';
 import { sound } from '../audio/soundEngine.js';
@@ -9,12 +9,12 @@ export function createSkopjeBridgeGame(container, { onHUD, onFinish }) {
   const h = container.clientHeight || 440;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x1f2830);
-  scene.fog = new THREE.Fog(0x1f2830, 14, 34);
+  scene.background = new THREE.Color(0x95d5f7);
+  scene.fog = new THREE.Fog(0xc9ebfc, 16, 40);
 
   const camera = new THREE.PerspectiveCamera(44, w / h, 0.1, 80);
-  camera.position.set(0, 5.4, 11.2);
-  camera.lookAt(0, 2.6, 0);
+  camera.position.set(0, 5.4, 11.4);
+  camera.lookAt(0, 2.5, 0);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -24,120 +24,122 @@ export function createSkopjeBridgeGame(container, { onHUD, onFinish }) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   container.appendChild(renderer.domElement);
 
-  // Топло скопско зајдисонце
-  scene.add(new THREE.HemisphereLight(0xf6d8b8, 0x263238, 0.75));
-  const sun = new THREE.DirectionalLight(0xffcf94, 2.2);
-  sun.position.set(8, 12, 7);
+  scene.add(new THREE.HemisphereLight(0xf2faff, 0x86ad6e, 1.0));
+  const sun = new THREE.DirectionalLight(0xfff5dc, 2.2);
+  sun.position.set(8, 14, 7);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   scene.add(sun);
 
-  // Реката Вардар
-  const waterGeo = new THREE.PlaneGeometry(36, 18, 28, 12);
+  // Сончева река Вардар
+  const waterGeo = new THREE.PlaneGeometry(38, 18, 28, 12);
   waterGeo.rotateX(-Math.PI / 2);
-  const waterMat = new THREE.MeshStandardMaterial({
-    color: 0x1b5c72,
-    roughness: 0.18,
-    metalness: 0.3,
-  });
-  const water = new THREE.Mesh(waterGeo, waterMat);
+  const water = new THREE.Mesh(
+    waterGeo,
+    new THREE.MeshStandardMaterial({ color: 0x269ec4, roughness: 0.14, metalness: 0.25 })
+  );
   water.receiveShadow = true;
   scene.add(water);
 
-  // Силуета на планината Водно во позадина
+  // Зелена планина Водно во позадина
   const vodno = new THREE.Mesh(
-    new THREE.ConeGeometry(9.5, 5.2, 6),
-    new THREE.MeshStandardMaterial({ color: 0x27352f, roughness: 0.95 })
+    new THREE.ConeGeometry(10, 5.4, 7),
+    new THREE.MeshStandardMaterial({ color: 0x579958, roughness: 0.9 })
   );
-  vodno.position.set(-4.5, 2.1, -13);
+  vodno.position.set(-4.8, 2.2, -14);
   scene.add(vodno);
 
-  // Основен камен столб на Камениот мост
-  const stoneMat = new THREE.MeshStandardMaterial({
-    color: 0xdccbb2,
-    roughness: 0.82,
-    metalness: 0.05,
-  });
-  const darkStoneMat = new THREE.MeshStandardMaterial({
-    color: 0xb7a184,
-    roughness: 0.88,
-  });
+  const stoneMat = new THREE.MeshStandardMaterial({ color: 0xf2e4cc, roughness: 0.72 });
+  const darkStoneMat = new THREE.MeshStandardMaterial({ color: 0xd6c2a3, roughness: 0.78 });
 
-  const foundation = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.3, 2.1), darkStoneMat);
+  const foundation = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.3, 2.1), darkStoneMat);
   foundation.position.set(0, 0.55, 0);
   foundation.castShadow = true;
   foundation.receiveShadow = true;
   scene.add(foundation);
 
-  // Декоративни странични сводови на мостот
-  for (const sx of [-4.6, 4.6]) {
+  for (const sx of [-4.8, 4.8]) {
     const pier = new THREE.Mesh(new THREE.BoxGeometry(1.9, 2.2, 1.8), darkStoneMat);
     pier.position.set(sx, 1.0, -0.4);
     pier.receiveShadow = true;
     scene.add(pier);
   }
 
-  // Дрвен кран што го држи тековниот блок
-  const ropeMat = new THREE.LineBasicMaterial({ color: 0xd7b97c });
+  // Водилка (светлечки вертикален сноп што позеленува кога блокот е порамнет!)
+  const guideMat = new THREE.MeshBasicMaterial({
+    color: 0xffd147,
+    transparent: true,
+    opacity: 0.36,
+    depthWrite: false,
+  });
+  const guideBeam = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.5, 0.14), guideMat);
+  scene.add(guideBeam);
+
+  // Јаже на кранот
   const ropeGeo = new THREE.BufferGeometry().setFromPoints([
     new THREE.Vector3(0, 12, 0),
     new THREE.Vector3(0, 6, 0),
   ]);
-  const ropeLine = new THREE.Line(ropeGeo, ropeMat);
+  const ropeLine = new THREE.Line(ropeGeo, new THREE.LineBasicMaterial({ color: 0x8c6438 }));
   scene.add(ropeLine);
 
-  const GOAL = 10;
-  const BLOCK_H = 0.56;
-  const stack = [{ x: 0, width: 3.1, y: 1.2 }];
-  const placedMeshes = [];
-  const dustParticles = [];
+  const GOAL = 8;
+  const BLOCK_H = 0.58;
+  const stack = [{ x: 0, width: 3.3, y: 1.2 }];
+  const sparkles = [];
 
   let level = 0;
   let score = 0;
-  let currentWidth = 3.0;
+  let lives = 3;
+  let currentWidth = 3.2;
   let swingTime = 0;
-  let phase = 'swing'; // 'swing' | 'drop' | 'done'
+  let phase = 'swing';
   let dropVel = 0;
   let activeBlock = null;
   let finished = false;
+  let streak = 0;
 
   function spawnBlock() {
     const mat = stoneMat.clone();
-    const shade = 0.94 + Math.random() * 0.1;
-    mat.color.setRGB(0.86 * shade, 0.79 * shade, 0.69 * shade);
-    const geo = new THREE.BoxGeometry(currentWidth, BLOCK_H, 1.7);
-    const mesh = new THREE.Mesh(geo, mat);
+    const shade = 0.96 + Math.random() * 0.06;
+    mat.color.setRGB(0.95 * shade, 0.89 * shade, 0.79 * shade);
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(currentWidth, BLOCK_H, 1.7), mat);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     const topY = stack[stack.length - 1].y;
-    mesh.position.set(0, topY + 2.8, 0);
+    mesh.position.set(0, topY + 2.65, 0);
     scene.add(mesh);
     activeBlock = mesh;
     phase = 'swing';
   }
 
-  function spawnDust(x, y) {
-    const pGeo = new THREE.SphereGeometry(0.06, 6, 6);
-    const pMat = new THREE.MeshBasicMaterial({ color: 0xe6dac5, transparent: true, opacity: 0.75 });
-    for (let i = 0; i < 10; i++) {
-      const m = new THREE.Mesh(pGeo, pMat.clone());
-      m.position.set(x + (Math.random() - 0.5) * 1.4, y, (Math.random() - 0.5) * 1.0);
+  function spawnSparkles(x, y, isPerfect) {
+    const color = isPerfect ? 0xffd23f : 0xf5ead5;
+    const count = isPerfect ? 16 : 9;
+    const pGeo = new THREE.OctahedronGeometry(isPerfect ? 0.1 : 0.06, 0);
+    for (let i = 0; i < count; i++) {
+      const m = new THREE.Mesh(
+        pGeo,
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9 })
+      );
+      m.position.set(x + (Math.random() - 0.5) * 1.6, y, (Math.random() - 0.5) * 0.9);
       m.userData = {
-        vx: (Math.random() - 0.5) * 2.2,
-        vy: 0.6 + Math.random() * 1.4,
-        life: 0.65,
+        vx: (Math.random() - 0.5) * 2.8,
+        vy: 1.0 + Math.random() * 2.0,
+        life: 0.75,
       };
       scene.add(m);
-      dustParticles.push(m);
+      sparkles.push(m);
     }
   }
 
-  function updateHUD(status = 'Постави го блокот точно над столбот') {
+  function updateHUD(status, important = false) {
     onHUD({
-      score: `${score} поени`,
-      goal: `Слој: ${level} / ${GOAL}`,
-      time: `Ширина: ${Math.round((currentWidth / 3.0) * 100)}%`,
+      score: `Поени: ${score}`,
+      goal: `Коцки: ${level} / ${GOAL}`,
+      time: `Срца: ${'❤️'.repeat(lives)}${'🤍'.repeat(3 - lives)}`,
       status,
+      important,
     });
   }
 
@@ -152,19 +154,14 @@ export function createSkopjeBridgeGame(container, { onHUD, onFinish }) {
     if (finished) return;
     finished = true;
     phase = 'done';
-    const stars = won ? (score >= 950 ? 3 : score >= 680 ? 2 : 1) : 0;
+    const stars = won ? (score >= 900 ? 3 : score >= 680 ? 2 : 1) : 0;
     if (won) sound.playSuccess();
     else sound.playError();
-    onFinish({
-      won,
-      score,
-      stars,
-      summary: msg,
-    });
+    onFinish({ won, score, stars, summary: msg });
   }
 
   spawnBlock();
-  updateHUD();
+  updateHUD('Спушти ја коцката кога линијата ќе светне ЗЕЛЕНО! 🟢');
 
   const onPointerDown = () => triggerDrop();
   const onKeyDown = (e) => {
@@ -194,26 +191,32 @@ export function createSkopjeBridgeGame(container, { onHUD, onFinish }) {
     const dt = Math.min(0.04, clock.getDelta());
     elapsed += dt;
 
-    // Бранови на Вардар
     const pos = waterGeo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const vx = pos.getX(i);
       const vz = pos.getZ(i);
-      pos.setY(i, Math.sin(vx * 0.7 + elapsed * 2.4) * 0.05 + Math.cos(vz * 0.9 - elapsed * 1.6) * 0.04);
+      pos.setY(i, Math.sin(vx * 0.7 + elapsed * 2.2) * 0.05 + Math.cos(vz * 0.9 - elapsed * 1.5) * 0.04);
     }
     pos.needsUpdate = true;
 
     const top = stack[stack.length - 1];
-    const targetCamY = top.y + 3.7;
+    const targetCamY = top.y + 3.6;
     camera.position.y += (targetCamY - camera.position.y) * Math.min(1, dt * 4);
     camera.lookAt(0, top.y + 0.9, 0);
 
     if (activeBlock) {
       if (phase === 'swing') {
-        const speed = 1.65 + level * 0.16;
+        const speed = 1.25 + level * 0.085;
         swingTime += dt * speed;
-        const amp = 2.75;
-        activeBlock.position.x = Math.sin(swingTime) * amp;
+        activeBlock.position.x = Math.sin(swingTime) * 2.45;
+
+        // Водилката позеленува кога е во зоната за совршено спуштање!
+        const aligned = Math.abs(activeBlock.position.x - top.x) < 0.36;
+        guideBeam.visible = true;
+        guideBeam.position.set(top.x, top.y + 1.35, 0.9);
+        guideMat.color.setHex(aligned ? 0x35c962 : 0xffd147);
+        guideMat.opacity = aligned ? 0.65 : 0.25;
+
         const ropeArr = ropeLine.geometry.attributes.position.array;
         ropeArr[0] = activeBlock.position.x * 0.35;
         ropeArr[1] = top.y + 7.5;
@@ -223,40 +226,64 @@ export function createSkopjeBridgeGame(container, { onHUD, onFinish }) {
         ropeLine.visible = true;
       } else if (phase === 'drop') {
         ropeLine.visible = false;
-        dropVel += 22 * dt;
+        guideBeam.visible = false;
+        dropVel += 21 * dt;
         activeBlock.position.y -= dropVel * dt;
         const landY = top.y + BLOCK_H / 2;
         if (activeBlock.position.y <= landY) {
-          activeBlock.position.y = landY;
           const dx = activeBlock.position.x - top.x;
           const overlap = currentWidth - Math.abs(dx);
-          if (overlap <= 0.25) {
+          if (overlap <= 0.35) {
+            // Играчот губи само 1 срце и продолжува на истиот слој!
+            scene.remove(activeBlock);
+            activeBlock = null;
+            lives -= 1;
+            streak = 0;
             sound.playSplash();
-            finishGame(false, 'Камениот блок се лизна во Вардар! Обиди се повторно со попрецизен тајминг.');
+            if (lives <= 0) {
+              finishGame(false, 'Блоковите паднаа во Вардар, но ти беше супер! Пробај уште еднаш!');
+            } else {
+              updateHUD('Плус во Вардар! 💦 Нема гајле, обиди се пак на истиот слој!', true);
+              spawnBlock();
+            }
           } else {
-            const perfect = Math.abs(dx) < 0.18;
-            const newWidth = perfect ? currentWidth : overlap;
-            const newX = perfect ? top.x : top.x + dx / 2;
+            activeBlock.position.y = landY;
+            const perfect = Math.abs(dx) < 0.34;
+            const newWidth = perfect
+              ? Math.min(3.2, currentWidth + 0.14)
+              : Math.max(1.45, overlap);
+            const newX = perfect ? top.x : top.x + dx * 0.45;
             activeBlock.scale.x = newWidth / currentWidth;
             activeBlock.position.x = newX;
-            placedMeshes.push(activeBlock);
             stack.push({ x: newX, width: newWidth, y: top.y + BLOCK_H });
             currentWidth = newWidth;
             level += 1;
-            const pts = perfect ? 130 : Math.round(70 + (overlap / 3.0) * 50);
-            score += pts;
-            sound.playThud();
-            spawnDust(newX, top.y + 0.05);
+
+            if (perfect) {
+              streak += 1;
+              score += 140;
+              sound.playPerfect();
+            } else {
+              streak = 0;
+              score += 95;
+              sound.playThud();
+            }
+            spawnSparkles(newX, top.y + 0.15, perfect);
             activeBlock = null;
 
             if (level >= GOAL) {
-              updateHUD('Камениот мост е успешно обновен!');
+              updateHUD('Камениот мост е изграден! 🎉', true);
               finishGame(
                 true,
-                `Величествено! Ги постави сите ${GOAL} камени слоеви над Вардар со ${score} поени.`
+                `Браво мајсторе! Ги постави сите ${GOAL} камени коцки над Вардар со ${score} поени!`
               );
             } else {
-              updateHUD(perfect ? 'Совршено порамнување! +130 поени' : `Добар блок! +${pts} поени`);
+              updateHUD(
+                perfect
+                  ? `СОВРШЕНО! ✨ +140 поени${streak >= 2 ? ` (низа ×${streak}!)` : ''}`
+                  : 'Одлично поставено! +95 поени 👏',
+                true
+              );
               spawnBlock();
             }
           }
@@ -264,17 +291,17 @@ export function createSkopjeBridgeGame(container, { onHUD, onFinish }) {
       }
     }
 
-    // Честички од камен прав
-    for (let i = dustParticles.length - 1; i >= 0; i--) {
-      const p = dustParticles[i];
+    for (let i = sparkles.length - 1; i >= 0; i--) {
+      const p = sparkles[i];
       p.position.x += p.userData.vx * dt;
       p.position.y += p.userData.vy * dt;
-      p.userData.vy -= 3.2 * dt;
+      p.rotation.y += dt * 5;
+      p.userData.vy -= 3.0 * dt;
       p.userData.life -= dt;
       p.material.opacity = Math.max(0, p.userData.life);
       if (p.userData.life <= 0) {
         scene.remove(p);
-        dustParticles.splice(i, 1);
+        sparkles.splice(i, 1);
       }
     }
 

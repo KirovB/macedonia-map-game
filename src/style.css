@@ -1,24 +1,26 @@
-/* Картографско ателје — Топла природна балканска палета, висока читливост и пристапност */
+/* Сончев, весел и читлив дизајн за деца (6–12 год.) + пристапни контроли (46px+) */
 
 :root {
-  --bg-deep: #121718;
-  --bg-surface: #1a2122;
-  --bg-elevated: #232b2c;
-  --border-subtle: rgba(214, 178, 108, 0.22);
-  --border-strong: rgba(214, 178, 108, 0.48);
-  --text-primary: #f4efe6;
-  --text-secondary: #beb6a6;
-  --text-muted: #8f887a;
-  --gold: #d6a94e;
-  --gold-bright: #f0ca72;
-  --terracotta: #b8402e;
-  --terracotta-hover: #cc4d3a;
-  --lake-blue: #3f9eb8;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --font-serif: Georgia, 'Times New Roman', serif;
-  --font-sans: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  --bg-page: #f5efe0;
+  --bg-card: #fffdf7;
+  --bg-soft: #f7f1e3;
+  --sky-top: #9bd6f7;
+  --sky-bottom: #d9f1fe;
+  --border-soft: #e3d6bc;
+  --border-strong: #dfa23a;
+  --text-ink: #1d2f3d;
+  --text-secondary: #4a5e6d;
+  --text-muted: #6c7f8e;
+  --sun: #f4b429;
+  --sun-bright: #ffd35c;
+  --coral: #e0523c;
+  --coral-hover: #ee624c;
+  --lake: #1c9cc2;
+  --meadow: #3da84f;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --font-rounded: 'Nunito', 'Rubik', 'Segoe UI Rounded', 'Trebuchet MS', system-ui, -apple-system, sans-serif;
 }
 
 *,
@@ -32,10 +34,10 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100%;
-  background-color: var(--bg-deep);
-  color: var(--text-primary);
-  font-family: var(--font-sans);
-  font-size: 14px;
+  background-color: var(--bg-page);
+  color: var(--text-ink);
+  font-family: var(--font-rounded);
+  font-size: 15px;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
 }
@@ -47,7 +49,6 @@ body {
   overflow: hidden;
 }
 
-/* Визуелно скриен текст за читачи на екран */
 .visually-hidden:where(:not(:focus-within, :active)) {
   position: absolute !important;
   clip-path: inset(50%) !important;
@@ -65,29 +66,29 @@ body {
   top: 10px;
   left: 10px;
   z-index: 9999;
-  background: var(--gold);
-  color: #161410;
-  padding: 8px 14px;
+  background: var(--sun);
+  color: var(--text-ink);
+  padding: 10px 16px;
   border-radius: var(--radius-sm);
-  font-weight: 700;
+  font-weight: 800;
   text-decoration: none;
 }
 
 :where(button, a, input, [tabindex="0"]):focus-visible {
-  outline: 2.5px solid var(--gold-bright);
+  outline: 3px solid var(--coral);
   outline-offset: 2px;
 }
 
-/* Горна лента */
+/* Горна сончева лента */
 .top-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 16px;
+  gap: 10px 14px;
   padding: 10px 18px;
-  background: linear-gradient(180deg, #1d2425 0%, #151b1c 100%);
-  border-bottom: 1px solid var(--border-subtle);
+  background: linear-gradient(180deg, #fffdf7 0%, #f8f0dc 100%);
+  border-bottom: 2px solid var(--border-soft);
   flex-shrink: 0;
   z-index: 20;
 }
@@ -95,28 +96,28 @@ body {
 .brand {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
 }
 
 .brand-emblem {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   flex-shrink: 0;
 }
 
 .brand h1 {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 1.18rem;
-  font-weight: 700;
-  letter-spacing: 0.015em;
-  color: var(--text-primary);
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--text-ink);
+  letter-spacing: -0.01em;
 }
 
 .brand-sub {
   margin: 1px 0 0;
-  font-size: 0.76rem;
+  font-size: 0.78rem;
   color: var(--text-secondary);
+  font-weight: 600;
 }
 
 .toolbar {
@@ -128,73 +129,83 @@ body {
 
 .segmented {
   display: inline-flex;
-  background: #101516;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  padding: 2px;
+  background: #ece3cf;
+  border: 1.5px solid var(--border-soft);
+  border-radius: 12px;
+  padding: 3px;
 }
 
 .seg-btn,
-.tool-btn {
+.tool-btn,
+.passport-btn {
   appearance: none;
-  background: transparent;
-  color: var(--text-secondary);
   border: none;
-  border-radius: 4px;
-  padding: 6px 10px;
-  min-block-size: 30px;
-  font-size: 0.8rem;
-  font-weight: 600;
+  border-radius: 9px;
+  padding: 8px 13px;
+  min-block-size: 42px;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+  color: var(--text-ink);
+  background: transparent;
+  transition: background-color 0.16s ease, transform 0.1s ease, box-shadow 0.16s ease;
 }
 
 .tool-btn {
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-primary);
+  background: var(--bg-card);
+  border: 1.5px solid var(--border-soft);
 }
 
 .seg-btn:hover,
 .tool-btn:hover {
-  color: var(--text-primary);
-  background: rgba(214, 169, 78, 0.14);
+  background: #fff3cf;
 }
 
 .seg-btn.is-active {
-  background: var(--gold);
-  color: #16140f;
+  background: var(--sun);
+  color: #1f292e;
+  box-shadow: 0 2px 6px rgba(209, 145, 22, 0.25);
 }
 
 .progress-summary {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--text-secondary);
+  gap: 8px;
+}
+
+.passport-btn {
+  background: #e6f6fc;
+  border: 2px solid var(--lake);
+  color: #11536b;
+}
+
+.passport-btn:hover {
+  background: #d2effa;
 }
 
 .stars-pill {
-  background: rgba(214, 169, 78, 0.14);
-  border: 1px solid var(--border-strong);
-  color: var(--gold-bright);
-  padding: 4px 10px;
+  background: #fff2c4;
+  border: 2px solid var(--sun);
+  color: #8f5800;
+  padding: 7px 12px;
   border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 800;
 }
 
-/* Главен распоред: карта + панел за регион */
+/* Главен распоред */
 .workspace {
   flex: 1 1 auto;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 348px;
+  grid-template-columns: minmax(0, 1fr) 368px;
 }
 
 .map-viewport {
   position: relative;
   min-height: 0;
-  background: radial-gradient(circle at 50% 42%, #1d272b 0%, #111618 100%);
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 100%);
   overflow: hidden;
 }
 
@@ -203,6 +214,11 @@ body {
   inset: 0;
   width: 100%;
   height: 100%;
+}
+
+.map-layer canvas {
+  display: block;
+  touch-action: none;
 }
 
 .map-layer[hidden] {
@@ -226,31 +242,136 @@ body {
 .map-svg-overlay .map-pin:hover .pin-pill,
 .map-svg-overlay .map-pin.is-hovered .pin-pill,
 .map-svg-overlay .map-pin.is-selected .pin-pill {
-  fill: rgba(34, 29, 20, 0.94);
-  stroke: var(--gold-bright);
-  stroke-width: 1.5;
+  fill: #fff7d6;
+  stroke-width: 3;
 }
 
 .map-svg-overlay .map-pin.is-selected .pin-core {
+  fill: var(--coral);
   stroke: #ffffff;
-  fill: var(--terracotta);
+}
+
+.light-halo-text {
+  paint-order: stroke;
+  stroke: rgba(255, 253, 246, 0.92);
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+}
+
+/* Водич Маскота: Балканско Рисче */
+.mascot-guide {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 8;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: min(360px, calc(100% - 28px));
+}
+
+.mascot-avatar {
+  width: 66px;
+  height: 66px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 4px 10px rgba(24, 58, 82, 0.25));
+}
+
+.mascot-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.mascot-bubble {
+  background: rgba(255, 253, 247, 0.96);
+  border: 2px solid var(--sun);
+  border-radius: 16px;
+  padding: 9px 13px;
+  box-shadow: 0 6px 18px rgba(24, 58, 82, 0.16);
+}
+
+.mascot-bubble-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mascot-name {
+  font-size: 0.8rem;
+  color: #b86600;
+}
+
+.mascot-min-btn {
+  appearance: none;
+  border: none;
+  background: #f3ead4;
+  color: var(--text-ink);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.mascot-bubble p {
+  margin: 3px 0 0;
+  font-size: 0.84rem;
+  color: var(--text-ink);
+  font-weight: 600;
+}
+
+.mascot-guide.is-minimized .mascot-bubble p {
+  display: none;
+}
+
+/* Копчиња за зум + / - / 🏠 */
+.map-zoom-controls {
+  position: absolute;
+  bottom: 52px;
+  right: 16px;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.zoom-btn {
+  appearance: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: rgba(255, 253, 247, 0.95);
+  border: 2px solid var(--border-soft);
+  color: var(--text-ink);
+  font-size: 1.2rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(24, 58, 82, 0.18);
+}
+
+.zoom-btn:hover {
+  background: #fff5d6;
+  border-color: var(--sun);
 }
 
 .map-hint {
   position: absolute;
-  bottom: 14px;
+  bottom: 12px;
   right: 16px;
   z-index: 6;
-  background: rgba(16, 21, 22, 0.78);
-  border: 1px solid var(--border-subtle);
+  background: rgba(255, 253, 247, 0.9);
+  border: 1.5px solid var(--border-soft);
   color: var(--text-secondary);
-  padding: 5px 11px;
-  border-radius: var(--radius-sm);
-  font-size: 0.75rem;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
   pointer-events: none;
 }
 
-/* 2D Топографски SVG Атлас */
+/* 2D Рамна SVG карта */
 .topo-svg-map {
   width: 100%;
   height: 100%;
@@ -262,51 +383,56 @@ body {
 }
 
 .svg-region-poly {
-  transition: fill-opacity 0.2s ease, stroke-width 0.2s ease, transform 0.22s ease;
-  transform-box: fill-box;
-  transform-origin: center;
+  transition: fill-opacity 0.18s ease, stroke-width 0.18s ease;
 }
 
 .svg-region-group:hover .svg-region-poly,
 .svg-region-group.is-hovered .svg-region-poly {
-  fill-opacity: 0.92;
-  stroke: var(--gold-bright);
-  stroke-width: 3;
+  fill-opacity: 0.95;
+  stroke: #fff3b0;
+  stroke-width: 4.5;
 }
 
 .svg-region-group.is-selected .svg-region-poly {
   fill-opacity: 1;
-  stroke: #fff7dc;
-  stroke-width: 3.5;
+  stroke: #ffffff;
+  stroke-width: 5;
 }
 
 .topo-label-text {
   paint-order: stroke;
-  stroke: rgba(12, 16, 17, 0.9);
-  stroke-width: 3.5px;
+  stroke: rgba(255, 253, 246, 0.95);
+  stroke-width: 4.5px;
   stroke-linejoin: round;
 }
 
-/* Десен инспекторски панел */
+.topo-star-text {
+  paint-order: stroke;
+  stroke: rgba(29, 47, 61, 0.85);
+  stroke-width: 3px;
+}
+
+/* Десен сончев инспекторски панел */
 .inspector-panel {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: var(--bg-surface);
-  border-left: 1px solid var(--border-subtle);
+  background: var(--bg-soft);
+  border-left: 2px solid var(--border-soft);
   overflow-y: auto;
-  padding: 16px;
+  padding: 14px;
   gap: 14px;
 }
 
 .detail-card {
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  border: 2px solid var(--border-soft);
   border-radius: var(--radius-md);
   padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: 10px;
+  box-shadow: 0 4px 14px rgba(100, 78, 36, 0.08);
 }
 
 .detail-header {
@@ -316,13 +442,13 @@ body {
 }
 
 .detail-emblem {
-  width: 96px;
-  height: 62px;
+  width: 98px;
+  height: 64px;
   flex-shrink: 0;
-  border-radius: var(--radius-sm);
+  border-radius: 12px;
   overflow: hidden;
-  border: 1px solid var(--border-subtle);
-  background: #14191a;
+  border: 2px solid var(--border-soft);
+  background: #e6f5fd;
 }
 
 .emblem-svg {
@@ -333,21 +459,21 @@ body {
 
 .detail-titles h2 {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 1.08rem;
-  color: var(--text-primary);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--text-ink);
 }
 
 .detail-cities {
   margin: 3px 0 0;
-  font-size: 0.78rem;
-  color: var(--gold);
-  font-weight: 600;
+  font-size: 0.82rem;
+  color: var(--lake);
+  font-weight: 700;
 }
 
 .detail-desc {
   margin: 0;
-  font-size: 0.84rem;
+  font-size: 0.88rem;
   color: var(--text-secondary);
 }
 
@@ -357,29 +483,30 @@ body {
   gap: 8px;
   margin: 0;
   padding: 9px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  border-top: 1.5px dashed var(--border-soft);
+  border-bottom: 1.5px dashed var(--border-soft);
 }
 
 .detail-meta dt {
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   color: var(--text-muted);
+  font-weight: 700;
 }
 
 .detail-meta dd {
   margin: 2px 0 0;
-  font-size: 0.79rem;
-  color: var(--text-primary);
-  font-weight: 600;
+  font-size: 0.82rem;
+  color: var(--text-ink);
+  font-weight: 700;
 }
 
 .game-preview-box {
-  background: rgba(15, 20, 20, 0.56);
-  border: 1px solid var(--border-strong);
+  background: #fff9e8;
+  border: 2px solid #f2cc70;
   border-radius: var(--radius-sm);
-  padding: 11px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -393,96 +520,119 @@ body {
 
 .game-badge {
   display: inline-block;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #19150e;
-  background: var(--gold);
-  padding: 2px 8px;
-  border-radius: 4px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #5c3a00;
+  background: var(--sun-bright);
+  padding: 3px 10px;
+  border-radius: 999px;
 }
 
 .detail-stars {
-  color: var(--gold-bright);
-  font-size: 0.96rem;
+  color: #e69b10;
+  font-size: 1.05rem;
   letter-spacing: 2px;
 }
 
 .game-preview-box h3 {
   margin: 2px 0 0;
-  font-family: var(--font-serif);
-  font-size: 0.98rem;
-  color: var(--text-primary);
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: var(--text-ink);
 }
 
 .game-preview-box p {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 0.84rem;
   color: var(--text-secondary);
 }
 
 .btn-primary,
 .btn-secondary,
-.btn-close {
+.btn-close,
+.btn-hint {
   appearance: none;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: 12px;
   font-family: inherit;
-  font-weight: 700;
+  font-weight: 800;
   cursor: pointer;
-  min-block-size: 38px;
-  padding: 8px 14px;
-  transition: background-color 0.16s ease, transform 0.1s ease;
+  min-block-size: 46px;
+  padding: 10px 16px;
+  font-size: 0.94rem;
+  transition: background-color 0.16s ease, transform 0.1s ease, box-shadow 0.16s ease;
 }
 
 .btn-primary {
-  background: var(--terracotta);
-  color: #fffaf2;
+  background: var(--coral);
+  color: #ffffff;
+  box-shadow: 0 3px 0 #b03623;
 }
 
 .btn-primary:hover {
-  background: var(--terracotta-hover);
+  background: var(--coral-hover);
 }
 
 .btn-primary:active {
-  transform: translateY(1px);
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #b03623;
+}
+
+.btn-primary.is-ready {
+  background: var(--meadow);
+  box-shadow: 0 3px 0 #267834;
 }
 
 .btn-play {
   margin-top: 4px;
   width: 100%;
-  font-size: 0.88rem;
+  font-size: 0.96rem;
 }
 
 .btn-secondary {
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-  border: 1px solid var(--border-subtle);
+  background: #efe7d3;
+  color: var(--text-ink);
+  border: 2px solid var(--border-soft);
 }
 
 .btn-secondary:hover {
-  background: #2f3839;
+  background: #e6dac0;
 }
 
 .btn-close {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text-primary);
-  border: 1px solid var(--border-subtle);
-  font-size: 0.82rem;
+  background: #f5ecda;
+  color: var(--text-ink);
+  border: 1.5px solid var(--border-soft);
+  min-block-size: 42px;
+  font-size: 0.85rem;
 }
 
 .btn-close:hover {
-  background: rgba(255, 255, 255, 0.16);
+  background: #ebe0c7;
 }
 
-/* Листа на 8 региони */
+.btn-hint {
+  background: #fff3c4;
+  color: #6b4300;
+  border: 2px solid var(--sun);
+  min-block-size: 40px;
+  padding: 6px 14px;
+  font-size: 0.85rem;
+}
+
+.btn-hint:hover {
+  background: #ffe899;
+}
+
+/* Листа на 8 краишта */
 .nav-heading {
   margin: 0 0 8px;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   color: var(--text-muted);
+  font-weight: 800;
 }
 
 .regions-list {
@@ -491,7 +641,7 @@ body {
   padding: 0;
   display: grid;
   grid-template-columns: 1fr;
-  gap: 6px;
+  gap: 7px;
 }
 
 .region-row-btn {
@@ -500,87 +650,88 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 10px;
-  min-block-size: 40px;
-  background: rgba(255, 255, 255, 0.025);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: var(--radius-sm);
-  color: var(--text-primary);
+  padding: 9px 12px;
+  min-block-size: 48px;
+  background: var(--bg-card);
+  border: 1.5px solid var(--border-soft);
+  border-radius: 12px;
+  color: var(--text-ink);
   text-align: left;
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .region-row-btn:hover {
-  background: rgba(214, 169, 78, 0.11);
-  border-color: var(--border-subtle);
+  background: #fff8e2;
+  border-color: var(--sun);
 }
 
 .region-row-btn.is-active {
-  background: rgba(214, 169, 78, 0.17);
-  border-color: var(--gold);
+  background: #fff3cc;
+  border-color: var(--coral);
+  border-width: 2px;
 }
 
 .region-row-left {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   min-width: 0;
 }
 
 .region-swatch {
-  width: 10px;
-  height: 10px;
+  width: 13px;
+  height: 13px;
   border-radius: 50%;
   flex-shrink: 0;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15);
 }
 
 .region-row-name {
-  font-size: 0.84rem;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 0.9rem;
+  font-weight: 800;
+  display: block;
 }
 
 .region-row-game {
   display: block;
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-weight: 600;
 }
 
 .region-row-stars {
-  font-size: 0.78rem;
-  color: var(--gold-bright);
+  font-size: 0.92rem;
+  color: #e69b10;
   flex-shrink: 0;
 }
 
-/* Нативен модален дијалог (Modern Web Guidance) */
-dialog.game-dialog {
+/* Нативни модални дијалози (Modern Web Guidance) */
+dialog.game-dialog,
+dialog.passport-dialog {
   padding: 0;
-  border: 1px solid var(--border-strong);
+  border: 3px solid var(--sun);
   border-radius: var(--radius-lg);
-  background: var(--bg-surface);
-  color: var(--text-primary);
+  background: var(--bg-card);
+  color: var(--text-ink);
   width: min(860px, 95vw);
   max-height: 92dvh;
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.75);
+  box-shadow: 0 24px 64px rgba(24, 52, 74, 0.38);
 }
 
-dialog.game-dialog[open] {
+dialog.game-dialog[open],
+dialog.passport-dialog[open] {
   display: flex;
   flex-direction: column;
 }
 
-dialog.game-dialog:modal {
+dialog:modal {
   overscroll-behavior: contain;
 }
 
-dialog.game-dialog::backdrop {
-  background: rgba(8, 12, 13, 0.78);
+dialog::backdrop {
+  background: rgba(24, 58, 84, 0.52);
   backdrop-filter: blur(4px);
   overflow: hidden;
   overscroll-behavior: contain;
@@ -599,20 +750,21 @@ dialog.game-dialog::backdrop {
   justify-content: space-between;
   gap: 14px;
   padding: 14px 18px;
-  border-bottom: 1px solid var(--border-subtle);
-  background: #171d1e;
+  border-bottom: 2px solid var(--border-soft);
+  background: #fff9eb;
 }
 
 .dialog-header h1 {
-  margin: 5px 0 2px;
-  font-family: var(--font-serif);
+  margin: 4px 0 2px;
   font-size: 1.24rem;
+  font-weight: 800;
 }
 
 .dialog-sub {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 0.84rem;
   color: var(--text-secondary);
+  font-weight: 600;
 }
 
 .game-hud {
@@ -620,35 +772,36 @@ dialog.game-dialog::backdrop {
   flex-wrap: wrap;
   gap: 8px;
   padding: 9px 18px;
-  background: #14191a;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: #f9f3e5;
+  border-bottom: 1.5px solid var(--border-soft);
 }
 
 .hud-chip {
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-subtle);
-  padding: 4px 10px;
-  border-radius: var(--radius-sm);
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--text-primary);
+  background: #ffffff;
+  border: 1.5px solid var(--border-soft);
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--text-ink);
 }
 
 .hud-status {
   margin: 0;
-  padding: 7px 18px;
-  font-size: 0.82rem;
-  color: var(--gold-bright);
-  background: rgba(214, 169, 78, 0.08);
-  border-bottom: 1px solid rgba(214, 169, 78, 0.14);
-  min-height: 32px;
+  padding: 8px 18px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #15536e;
+  background: #e6f6fc;
+  border-bottom: 1.5px solid #c2e7f5;
+  min-height: 36px;
 }
 
 .game-stage-wrap {
   position: relative;
   width: 100%;
   height: min(440px, 56dvh);
-  background: #101517;
+  background: #cdebfb;
   overflow: hidden;
 }
 
@@ -664,47 +817,125 @@ dialog.game-dialog::backdrop {
   touch-action: none;
 }
 
+/* Почетен прекривач „Почни! ▶“ и резултат со конфети */
+.start-overlay,
 .result-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(12, 16, 17, 0.84);
+  background: rgba(244, 249, 252, 0.9);
   display: grid;
   place-items: center;
-  padding: 20px;
+  padding: 18px;
   z-index: 10;
+  overflow-y: auto;
 }
 
+.start-overlay[hidden],
 .result-overlay[hidden] {
   display: none;
 }
 
+.start-card,
 .result-card {
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-strong);
+  position: relative;
+  background: var(--bg-card);
+  border: 3px solid var(--sun);
   border-radius: var(--radius-md);
-  padding: 22px 26px;
-  max-width: 420px;
+  padding: 20px 24px;
+  max-width: 470px;
   width: 100%;
   text-align: center;
+  box-shadow: 0 12px 32px rgba(24, 58, 82, 0.18);
+  z-index: 2;
 }
 
+.start-emblem {
+  width: 132px;
+  height: 84px;
+  margin: 0 auto 10px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2px solid var(--border-soft);
+}
+
+.start-card h2,
 .result-card h2 {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 1.25rem;
+  font-size: 1.28rem;
+  font-weight: 800;
+}
+
+.start-card p {
+  margin: 8px 0 16px;
+  color: var(--text-secondary);
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+
+.btn-start-big {
+  font-size: 1.05rem;
+  padding: 12px 26px;
 }
 
 .result-stars {
   margin: 8px 0;
-  font-size: 1.9rem;
-  color: var(--gold-bright);
-  letter-spacing: 5px;
+  font-size: 2.1rem;
+  color: #e69b10;
+  letter-spacing: 6px;
+}
+
+.star-pop {
+  display: inline-block;
+}
+
+.unlocked-sticker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  background: #fff9e5;
+  border: 2px solid var(--sun);
+  border-radius: 12px;
+  padding: 8px 12px;
+  margin: 8px auto 10px;
+}
+
+.unlocked-sticker[hidden] {
+  display: none;
+}
+
+.unlocked-sticker-emblem {
+  width: 72px;
+  height: 46px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.unlocked-tag {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--meadow);
 }
 
 .result-summary {
-  margin: 0 0 16px;
-  color: var(--text-secondary);
-  font-size: 0.88rem;
+  margin: 0 0 10px;
+  color: var(--text-ink);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.result-fact {
+  margin: 0 0 14px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #e9f6fc;
+  border: 1.5px solid #bce2f2;
+  color: #16485e;
+  font-size: 0.84rem;
+  text-align: left;
 }
 
 .result-actions {
@@ -714,39 +945,64 @@ dialog.game-dialog::backdrop {
   flex-wrap: wrap;
 }
 
+.confetti-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.confetti-piece {
+  position: absolute;
+  top: -12px;
+  width: 10px;
+  height: 14px;
+  border-radius: 3px;
+}
+
 .dialog-footer {
   padding: 9px 18px;
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   color: var(--text-secondary);
-  background: #151b1c;
-  border-top: 1px solid var(--border-subtle);
+  background: #fff9eb;
+  border-top: 1.5px solid var(--border-soft);
+  font-weight: 600;
 }
 
 .controls-label {
-  color: var(--gold);
-  font-weight: 700;
+  color: var(--coral);
+  font-weight: 800;
   margin-right: 6px;
 }
 
-/* Специфични стилови за SVG игрите (Хераклеја и Кочани) и Кокино */
+/* SVG загатки (Хераклеја и Кочани) + Дојран + Кокино */
 .svg-game-stage {
   width: 100%;
   height: 100%;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  background: radial-gradient(circle at 50% 45%, #23211b 0%, #131514 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px;
+  background: linear-gradient(180deg, #fffaf0 0%, #f3ead5 100%);
+}
+
+.puzzle-tools {
+  display: flex;
+  justify-content: center;
 }
 
 .mosaic-board {
   display: grid;
-  grid-template-columns: repeat(4, minmax(64px, 88px));
+  grid-template-columns: repeat(4, minmax(60px, 80px));
   gap: 6px;
 }
 
 .rice-board {
   display: grid;
-  grid-template-columns: repeat(5, minmax(56px, 74px));
+  grid-template-columns: repeat(5, minmax(52px, 66px));
   gap: 5px;
 }
 
@@ -758,8 +1014,8 @@ dialog.game-dialog::backdrop {
   padding: 0;
   aspect-ratio: 1;
   cursor: pointer;
-  border-radius: 7px;
-  transition: transform 0.22s cubic-bezier(0.25, 0.9, 0.35, 1.15);
+  border-radius: 10px;
+  transition: transform 0.24s cubic-bezier(0.25, 0.9, 0.35, 1.15);
   transform: rotate(var(--tile-rot, 0deg));
 }
 
@@ -775,45 +1031,143 @@ dialog.game-dialog::backdrop {
   display: block;
 }
 
-.kokino-stage {
+.kokino-stage,
+.dojran-stage {
   width: 100%;
   height: 100%;
   display: flex;
   flex-direction: column;
 }
 
-.kokino-canvas-host {
+.kokino-canvas-host,
+.dojran-canvas-host {
   flex: 1 1 auto;
   min-height: 0;
 }
 
-.kokino-controls {
+.kokino-controls,
+.dojran-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px 14px;
   padding: 10px 16px;
-  background: #1a1f24;
-  border-top: 1px solid var(--border-subtle);
+  background: #fff9eb;
+  border-top: 2px solid var(--border-soft);
 }
 
 .kokino-label {
-  font-size: 0.84rem;
-  color: var(--text-secondary);
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--text-ink);
 }
 
-.kokino-label strong {
-  color: var(--gold-bright);
-  font-variant-numeric: tabular-nums;
+.kokino-slider-wrap {
+  flex: 1 1 200px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 #kokino-azimuth {
-  flex: 1 1 200px;
-  accent-color: var(--gold);
+  flex: 1 1 auto;
+  height: 28px;
+  accent-color: var(--sun);
+  cursor: pointer;
 }
 
-/* SVG Анимации (оптимизирани со prefers-reduced-motion: no-preference) */
+.dojran-live-badge {
+  background: #fff3cc;
+  border: 2px solid var(--sun);
+  color: var(--text-ink);
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.dojran-live-badge.is-ready {
+  background: #daf7df;
+  border-color: var(--meadow);
+  color: #185c24;
+}
+
+/* Пасош со налепници */
+.passport-body {
+  padding: 16px 18px 20px;
+  overflow-y: auto;
+  background: var(--bg-soft);
+}
+
+.grand-banner {
+  background: linear-gradient(90deg, #fff2bf 0%, #ffe07d 100%);
+  border: 2.5px solid #e69b10;
+  border-radius: 14px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  text-align: center;
+  font-size: 0.96rem;
+  color: #543300;
+}
+
+.grand-banner[hidden] {
+  display: none;
+}
+
+.passport-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 12px;
+}
+
+.sticker-card {
+  background: var(--bg-card);
+  border: 2px solid var(--border-soft);
+  border-radius: 14px;
+  padding: 10px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sticker-card.is-unlocked {
+  border-color: var(--sun);
+  background: #fffdf5;
+  box-shadow: 0 4px 12px rgba(214, 156, 36, 0.16);
+}
+
+.sticker-card.is-locked .sticker-art {
+  filter: grayscale(1) opacity(0.35);
+}
+
+.sticker-art {
+  width: 100%;
+  aspect-ratio: 120 / 76;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1.5px solid var(--border-soft);
+}
+
+.sticker-title {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--text-ink);
+}
+
+.sticker-region {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.sticker-stars {
+  font-size: 0.95rem;
+  color: #e69b10;
+}
+
+/* SVG и прославни анимации (prefers-reduced-motion: no-preference) */
 .river-flow-pulse,
 .canal-water-flow,
 .svg-wave-flow,
@@ -826,7 +1180,7 @@ dialog.game-dialog::backdrop {
     animation: riverDash 2.2s linear infinite;
   }
   body:not(.motion-paused) .canal-water-flow {
-    animation: riverDash 1.1s linear infinite;
+    animation: riverDash 1.05s linear infinite;
   }
   body:not(.motion-paused) .svg-wave-flow {
     animation: riverDash 2.6s linear infinite;
@@ -845,13 +1199,13 @@ dialog.game-dialog::backdrop {
     animation: spinSlow 24s linear infinite;
   }
   body:not(.motion-paused) .svg-float {
-    animation: floatY 3.2s ease-in-out infinite;
+    animation: floatY 3.0s ease-in-out infinite;
   }
   body:not(.motion-paused) .svg-pulse-slow {
-    animation: softPulse 3.6s ease-in-out infinite;
+    animation: softPulse 3.4s ease-in-out infinite;
   }
   body:not(.motion-paused) .svg-sway {
-    animation: gentleSway 3.4s ease-in-out infinite;
+    animation: gentleSway 3.2s ease-in-out infinite;
   }
   body:not(.motion-paused) .svg-snow-1 {
     animation: snowDrop 3.2s linear infinite;
@@ -864,6 +1218,12 @@ dialog.game-dialog::backdrop {
   }
   body:not(.motion-paused) .svg-lake-shimmer {
     animation: lakeGlow 4.5s ease-in-out infinite;
+  }
+  body:not(.motion-paused) .star-pop.is-earned {
+    animation: starBounce 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  }
+  body:not(.motion-paused) .confetti-piece {
+    animation: confettiFall 2.2s ease-out forwards;
   }
 }
 
@@ -878,7 +1238,7 @@ dialog.game-dialog::backdrop {
 
 @keyframes pinPulse {
   0% {
-    opacity: 0.78;
+    opacity: 0.8;
     transform: scale(0.75);
   }
   100% {
@@ -909,7 +1269,7 @@ dialog.game-dialog::backdrop {
 @keyframes softPulse {
   0%,
   100% {
-    opacity: 0.75;
+    opacity: 0.78;
   }
   50% {
     opacity: 1;
@@ -932,7 +1292,7 @@ dialog.game-dialog::backdrop {
     opacity: 0;
   }
   20% {
-    opacity: 0.9;
+    opacity: 0.95;
   }
   100% {
     transform: translateY(48px);
@@ -943,15 +1303,40 @@ dialog.game-dialog::backdrop {
 @keyframes lakeGlow {
   0%,
   100% {
-    fill: #1d6f8f;
+    fill: #21a6d6;
   }
   50% {
-    fill: #2482a6;
+    fill: #2ebce8;
   }
 }
 
-/* Респонзивен приказ за помали екрани */
-@media (max-width: 900px) {
+@keyframes starBounce {
+  0% {
+    transform: scale(0.2) rotate(-20deg);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.25) rotate(6deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes confettiFall {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--drift, 0px), 420px) rotate(520deg);
+    opacity: 0;
+  }
+}
+
+@media (max-width: 920px) {
   body {
     height: auto;
     overflow: auto;
@@ -962,13 +1347,13 @@ dialog.game-dialog::backdrop {
   }
 
   .map-viewport {
-    height: 54dvh;
-    min-height: 340px;
+    height: 56dvh;
+    min-height: 360px;
   }
 
   .inspector-panel {
     border-left: none;
-    border-top: 1px solid var(--border-subtle);
+    border-top: 2px solid var(--border-soft);
     overflow: visible;
   }
 

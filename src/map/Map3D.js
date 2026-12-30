@@ -1,6 +1,6 @@
-// Фотореалистична 3D релјефна карта на Македонија во Three.js
-// Секој од 8-те региони има сопствен 3D топографски меш, реални планини,
-// анимирани езера, реки, 3D знаменитости, динамично осветлување и камера.
+// Сончева фотореалистична 3D релјефна карта на Македонија во Three.js
+// Прилагодена за деца: светло небо, живи природни бои, тиркизни езера,
+// меки бели облаци, 3D знаменитости и лесно управување со прст или глувче.
 
 import * as THREE from 'three';
 import {
@@ -14,7 +14,7 @@ import {
 } from '../data/regions.js';
 import { getElevation, getHypsometricColor, fbm } from './terrainHeight.js';
 
-// Процедурална микро-текстура (карпа/шума/релјеф) за реалистичен сјај и грубост
+// Светла микро-текстура (220..255) за природна карпа/шума БЕЗ затемнување на боите
 function createTerrainDetailTexture() {
   const size = 256;
   const canvas = document.createElement('canvas');
@@ -26,8 +26,8 @@ function createTerrainDetailTexture() {
     for (let x = 0; x < size; x++) {
       const n = fbm(x * 0.09, y * 0.09, 4);
       const fine = fbm(x * 0.35, y * 0.35, 2);
-      const v = Math.floor(170 + (n - 0.5) * 80 + (fine - 0.5) * 35);
-      const clamped = Math.max(120, Math.min(255, v));
+      const v = Math.floor(236 + (n - 0.5) * 30 + (fine - 0.5) * 14);
+      const clamped = Math.max(218, Math.min(255, v));
       const idx = (y * size + x) * 4;
       img.data[idx] = clamped;
       img.data[idx + 1] = clamped;
@@ -43,7 +43,6 @@ function createTerrainDetailTexture() {
   return tex;
 }
 
-// Процедурална нормална текстура за реални езерски бранови
 function createWaterBumpTexture() {
   const size = 256;
   const canvas = document.createElement('canvas');
@@ -72,6 +71,8 @@ function createWaterBumpTexture() {
   return tex;
 }
 
+const ELEV_SCALE = 1.15;
+
 export class MacedoniaMap3D {
   constructor(container, callbacks = {}) {
     this.container = container;
@@ -83,7 +84,7 @@ export class MacedoniaMap3D {
     this.selectedRegionId = null;
     this.completedRegions = new Set();
     this.motionPaused = false;
-    this.timeOfDay = 'sunset'; // 'morning' | 'noon' | 'sunset'
+    this.timeOfDay = 'noon'; // Сончев ден како основен режим!
 
     this.regionMeshes = new Map();
     this.regionGroups = new Map();
@@ -92,17 +93,18 @@ export class MacedoniaMap3D {
     this.landmarks = new Map();
     this.clouds = [];
 
-    // Сферична орбитална камера со мазно придушување
     this.camTarget = new THREE.Vector3(0, 0.2, 0.15);
     this.camDesiredTarget = new THREE.Vector3(0, 0.2, 0.15);
-    this.spherical = { theta: 0.06, phi: 0.86, radius: 13.8 };
-    this.desiredSpherical = { theta: 0.06, phi: 0.86, radius: 13.8 };
+    this.spherical = { theta: 0.06, phi: 0.84, radius: 13.6 };
+    this.desiredSpherical = { theta: 0.06, phi: 0.84, radius: 13.6 };
 
     this.pointer = new THREE.Vector2(-99, -99);
     this.raycaster = new THREE.Raycaster();
     this.isDragging = false;
     this.dragMoved = false;
     this.prevPointer = { x: 0, y: 0 };
+    this.activePointers = new Map();
+    this.lastPinchDist = null;
 
     this.clock = new THREE.Clock();
     this.elapsed = 0;
@@ -123,8 +125,8 @@ export class MacedoniaMap3D {
 
   initScene() {
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x13191c);
-    this.scene.fog = new THREE.FogExp2(0x13191c, 0.022);
+    this.scene.background = new THREE.Color(0x9bd6f7);
+    this.scene.fog = new THREE.FogExp2(0xcdebfb, 0.013);
 
     const w = this.container.clientWidth || 960;
     const h = this.container.clientHeight || 620;
@@ -140,16 +142,16 @@ export class MacedoniaMap3D {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.12;
+    this.renderer.toneMappingExposure = 1.08;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.container.appendChild(this.renderer.domElement);
 
-    // Осветлување (Сонце + Небесно полусферно + Топол обратен сјај)
-    this.hemiLight = new THREE.HemisphereLight(0xd9e8f5, 0x3b3328, 0.68);
+    // Топло сончево осветлување
+    this.hemiLight = new THREE.HemisphereLight(0xeef8ff, 0x99b37c, 1.05);
     this.scene.add(this.hemiLight);
 
-    this.sunLight = new THREE.DirectionalLight(0xffdfb0, 2.3);
-    this.sunLight.position.set(11, 14, 7);
+    this.sunLight = new THREE.DirectionalLight(0xfff9ea, 2.35);
+    this.sunLight.position.set(8, 16, 7);
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.width = 2048;
     this.sunLight.shadow.mapSize.height = 2048;
@@ -163,8 +165,8 @@ export class MacedoniaMap3D {
     this.sunLight.shadow.bias = -0.0005;
     this.scene.add(this.sunLight);
 
-    this.rimLight = new THREE.DirectionalLight(0x7ca6c4, 0.55);
-    this.rimLight.position.set(-10, 6, -9);
+    this.rimLight = new THREE.DirectionalLight(0xb5e2ff, 0.55);
+    this.rimLight.position.set(-10, 8, -9);
     this.scene.add(this.rimLight);
 
     this.mapRoot = new THREE.Group();
@@ -172,54 +174,50 @@ export class MacedoniaMap3D {
   }
 
   buildCartographicTable() {
-    // Суптилна темно-камена релјефна подлога со картографска рамка (како музејска макета)
-    const baseGeo = new THREE.CylinderGeometry(11.4, 11.9, 0.55, 64);
+    // Светла дрвено-пергаментна атлас подлога со топла рамка
+    const baseGeo = new THREE.CylinderGeometry(11.3, 11.7, 0.5, 64);
     const baseMat = new THREE.MeshStandardMaterial({
-      color: 0x1b2122,
-      roughness: 0.88,
-      metalness: 0.12,
+      color: 0xf1e8d3,
+      roughness: 0.78,
+      metalness: 0.04,
     });
     const base = new THREE.Mesh(baseGeo, baseMat);
-    base.position.y = -0.42;
+    base.position.y = -0.4;
     base.receiveShadow = true;
     this.mapRoot.add(base);
 
-    // Месинган картографски прстен околу основата
-    const ringGeo = new THREE.TorusGeometry(11.35, 0.055, 16, 96);
+    // Топол златно-дрвен обрач околу атласот
+    const ringGeo = new THREE.TorusGeometry(11.3, 0.09, 16, 96);
     const ringMat = new THREE.MeshStandardMaterial({
-      color: 0xb68b3e,
+      color: 0xdfa23a,
       roughness: 0.36,
-      metalness: 0.72,
+      metalness: 0.48,
     });
     const ring = new THREE.Mesh(ringGeo, ringMat);
     ring.rotation.x = Math.PI / 2;
     ring.position.y = -0.14;
     this.mapRoot.add(ring);
 
-    // Тенки координатни паралели и меридијани гравирани на подлогата
+    // Нежни небесно-сини координатни линии
     const gridMat = new THREE.LineBasicMaterial({
-      color: 0xc89b3c,
+      color: 0x7cb2cc,
       transparent: true,
-      opacity: 0.16,
+      opacity: 0.32,
     });
     for (let i = -8; i <= 8; i += 2) {
       const ptsH = [];
       const ptsV = [];
       for (let t = -10.5; t <= 10.5; t += 0.5) {
-        if (t * t + i * i <= 11.1 * 11.1) {
+        if (t * t + i * i <= 11.0 * 11.0) {
           ptsH.push(new THREE.Vector3(t, -0.135, i));
           ptsV.push(new THREE.Vector3(i, -0.135, t));
         }
       }
       if (ptsH.length > 1) {
-        this.mapRoot.add(
-          new THREE.Line(new THREE.BufferGeometry().setFromPoints(ptsH), gridMat)
-        );
+        this.mapRoot.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(ptsH), gridMat));
       }
       if (ptsV.length > 1) {
-        this.mapRoot.add(
-          new THREE.Line(new THREE.BufferGeometry().setFromPoints(ptsV), gridMat)
-        );
+        this.mapRoot.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(ptsV), gridMat));
       }
     }
   }
@@ -228,12 +226,10 @@ export class MacedoniaMap3D {
     const detailTex = createTerrainDetailTexture();
     const cols = 156;
     const rows = 118;
-    const elevScale = 1.12;
 
     const lonSpan = MAP_BOUNDS.maxLon - MAP_BOUNDS.minLon;
     const latSpan = MAP_BOUNDS.maxLat - MAP_BOUNDS.minLat;
 
-    // Пресметуваме висинска мрежа еднаш за цела Македонија за апсолутно беспрекорни рабови
     const grid = new Array((rows + 1) * (cols + 1));
     for (let r = 0; r <= rows; r++) {
       const lat = MAP_BOUNDS.minLat + (r / rows) * latSpan;
@@ -241,29 +237,24 @@ export class MacedoniaMap3D {
         const lon = MAP_BOUNDS.minLon + (c / cols) * lonSpan;
         const { x, z } = lonLatToWorld(lon, lat);
         const elev = getElevation(lon, lat);
-        grid[r * (cols + 1) + c] = { lon, lat, x, y: elev * elevScale, z, elev };
+        grid[r * (cols + 1) + c] = { lon, lat, x, y: elev * ELEV_SCALE, z, elev };
       }
     }
 
-    // Бафери за секој регион посебно
     const buffers = new Map();
     for (const reg of REGIONS) {
       buffers.set(reg.id, { positions: [], colors: [], uvs: [] });
       this.regionLift.set(reg.id, { current: 0, target: 0 });
     }
 
-    // Доделување на секој триаголник од мрежата на точниот регион
     const findRegionForPoint = (lon, lat) => {
       for (let i = 0; i < REGIONS.length; i++) {
-        if (pointInPolygon(lon, lat, REGIONS[i].polygon)) {
-          return REGIONS[i];
-        }
+        if (pointInPolygon(lon, lat, REGIONS[i].polygon)) return REGIONS[i];
       }
       return null;
     };
 
     const pushTri = (buf, a, b, c, reg) => {
-      // Локален наклон за реалистично избивање на карпи
       const e1x = b.x - a.x;
       const e1y = b.y - a.y;
       const e1z = b.z - a.z;
@@ -287,7 +278,6 @@ export class MacedoniaMap3D {
       }
     };
 
-    // Помошна за странични геолошки ѕидови на рабовите на регионот
     const cellRegion = new Array(rows * cols).fill(null);
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
@@ -301,24 +291,21 @@ export class MacedoniaMap3D {
         cellRegion[r * cols + c] = reg;
         if (!reg) continue;
         const buf = buffers.get(reg.id);
-        // Двата триаголника со CCW ориентација нагоре
         pushTri(buf, p00, p10, p11, reg);
         pushTri(buf, p00, p11, p01, reg);
       }
     }
 
-    // Додаваме геолошки слоевити странични ѕидови (skirt) по периметарот на секој регион
+    // Топли песочно-камени рабови на макетата
     const skirtBottom = -0.14;
     const pushSkirtQuad = (buf, a, b) => {
       const aBot = { x: a.x, y: skirtBottom, z: a.z };
       const bBot = { x: b.x, y: skirtBottom, z: b.z };
-      const rockTop = [0.34, 0.31, 0.27];
-      const rockBot = [0.16, 0.15, 0.14];
-      // Tri 1
+      const rockTop = [0.74, 0.67, 0.55];
+      const rockBot = [0.56, 0.49, 0.39];
       buf.positions.push(a.x, a.y, a.z, aBot.x, aBot.y, aBot.z, b.x, b.y, b.z);
       buf.colors.push(...rockTop, ...rockBot, ...rockTop);
       buf.uvs.push(0, 1, 0, 0, 1, 1);
-      // Tri 2
       buf.positions.push(b.x, b.y, b.z, aBot.x, aBot.y, aBot.z, bBot.x, bBot.y, bBot.z);
       buf.colors.push(...rockTop, ...rockBot, ...rockBot);
       buf.uvs.push(1, 1, 0, 0, 1, 0);
@@ -341,7 +328,6 @@ export class MacedoniaMap3D {
       }
     }
 
-    // Создавање на 3D Mesh + Златна релјефна граница за секој регион
     for (const reg of REGIONS) {
       const group = new THREE.Group();
       group.userData.regionId = reg.id;
@@ -357,9 +343,9 @@ export class MacedoniaMap3D {
         vertexColors: true,
         map: detailTex,
         bumpMap: detailTex,
-        bumpScale: 0.035,
-        roughness: 0.84,
-        metalness: 0.04,
+        bumpScale: 0.028,
+        roughness: 0.82,
+        metalness: 0.02,
         emissive: new THREE.Color(0x000000),
         emissiveIntensity: 0,
       });
@@ -370,7 +356,6 @@ export class MacedoniaMap3D {
       mesh.userData.regionId = reg.id;
       group.add(mesh);
 
-      // Гранична линија прецизно положена врз 3D релјефот
       const borderPts = [];
       const poly = reg.polygon;
       for (let i = 0; i < poly.length; i++) {
@@ -382,7 +367,7 @@ export class MacedoniaMap3D {
           const lon = a[0] + (b[0] - a[0]) * t;
           const lat = a[1] + (b[1] - a[1]) * t;
           const { x, z } = lonLatToWorld(lon, lat);
-          const y = getElevation(lon, lat) * elevScale + 0.038;
+          const y = getElevation(lon, lat) * ELEV_SCALE + 0.038;
           borderPts.push(new THREE.Vector3(x, y, z));
         }
       }
@@ -390,9 +375,9 @@ export class MacedoniaMap3D {
 
       const borderGeo = new THREE.BufferGeometry().setFromPoints(borderPts);
       const borderMat = new THREE.LineBasicMaterial({
-        color: 0xe2c37c,
+        color: 0xffffff,
         transparent: true,
-        opacity: 0.55,
+        opacity: 0.65,
       });
       const borderLine = new THREE.Line(borderGeo, borderMat);
       group.add(borderLine);
@@ -406,10 +391,8 @@ export class MacedoniaMap3D {
 
   buildLakesAndRivers() {
     this.waterTex = createWaterBumpTexture();
-    const elevScale = 1.12;
-
-    // 3-те природни езера (Охридско, Преспанско, Дојранско)
     this.lakeMeshes = [];
+
     for (const lake of LAKES) {
       const shape = new THREE.Shape();
       lake.polygon.forEach(([lon, lat], i) => {
@@ -423,139 +406,136 @@ export class MacedoniaMap3D {
       geo.rotateX(-Math.PI / 2);
 
       const mat = new THREE.MeshStandardMaterial({
-        color: lake.id === 'ohrid' ? 0x155b7a : lake.id === 'prespa' ? 0x1c697a : 0x226e68,
-        roughness: 0.14,
-        metalness: 0.32,
+        color: lake.id === 'ohrid' ? 0x1ca3d4 : lake.id === 'prespa' ? 0x22b3c7 : 0x26b5a5,
+        roughness: 0.1,
+        metalness: 0.25,
         bumpMap: this.waterTex,
-        bumpScale: 0.018,
+        bumpScale: 0.015,
         transparent: true,
-        opacity: 0.93,
+        opacity: 0.94,
       });
 
       const mesh = new THREE.Mesh(geo, mat);
-      const baseElev = getElevation(lake.center[0], lake.center[1]) * elevScale;
-      mesh.position.y = Math.max(0.26, baseElev + 0.12);
+      const baseElev = getElevation(lake.center[0], lake.center[1]) * ELEV_SCALE;
+      mesh.position.y = Math.max(0.27, baseElev + 0.12);
       mesh.receiveShadow = true;
       this.mapRoot.add(mesh);
       this.lakeMeshes.push(mesh);
     }
 
-    // Главните реки како 3D светкави ленти положени низ котлините
     const riverMat = new THREE.MeshStandardMaterial({
-      color: 0x2a86a8,
-      roughness: 0.2,
-      metalness: 0.25,
-      emissive: 0x0b2a36,
-      emissiveIntensity: 0.25,
+      color: 0x35b3db,
+      roughness: 0.16,
+      metalness: 0.18,
+      emissive: 0x165e7a,
+      emissiveIntensity: 0.22,
     });
 
     for (const river of RIVERS) {
       const pts = river.points.map(([lon, lat]) => {
         const { x, z } = lonLatToWorld(lon, lat);
-        const y = getElevation(lon, lat) * elevScale + 0.04;
+        const y = getElevation(lon, lat) * ELEV_SCALE + 0.04;
         return new THREE.Vector3(x, y, z);
       });
       const curve = new THREE.CatmullRomCurve3(pts);
-      const tube = new THREE.TubeGeometry(curve, 44, 0.022 * (river.width / 2), 6, false);
+      const tube = new THREE.TubeGeometry(curve, 44, 0.025 * (river.width / 2), 6, false);
       const mesh = new THREE.Mesh(tube, riverMat);
       this.mapRoot.add(mesh);
     }
   }
 
   buildLandmarks() {
-    const elevScale = 1.12;
-    const stoneMat = new THREE.MeshStandardMaterial({ color: 0xe6dac5, roughness: 0.72 });
-    const roofMat = new THREE.MeshStandardMaterial({ color: 0xa83e2b, roughness: 0.65 });
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0xf7efe0, roughness: 0.65 });
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0xd95036, roughness: 0.55 });
     const goldMat = new THREE.MeshStandardMaterial({
-      color: 0xdfb14b,
-      roughness: 0.3,
-      metalness: 0.78,
+      color: 0xffc83d,
+      roughness: 0.25,
+      metalness: 0.68,
+      emissive: 0xa66b00,
+      emissiveIntensity: 0.25,
     });
-    const pineMat = new THREE.MeshStandardMaterial({ color: 0x274c34, roughness: 0.85 });
+    const pineMat = new THREE.MeshStandardMaterial({ color: 0x2f7543, roughness: 0.8 });
 
     for (const reg of REGIONS) {
       const [lon, lat] = reg.center;
       const { x, z } = lonLatToWorld(lon, lat);
-      const y = getElevation(lon, lat) * elevScale + 0.04;
+      const y = getElevation(lon, lat) * ELEV_SCALE + 0.04;
 
       const marker = new THREE.Group();
       marker.position.set(x, y, z);
+      marker.scale.setScalar(1.26);
 
-      // Камен постамент за знаменитоста
       const plinth = new THREE.Mesh(
         new THREE.CylinderGeometry(0.18, 0.22, 0.06, 16),
-        new THREE.MeshStandardMaterial({ color: 0x2e2a25, roughness: 0.75 })
+        new THREE.MeshStandardMaterial({ color: 0xefe3cb, roughness: 0.7 })
       );
       marker.add(plinth);
 
       if (reg.id === 'skopski') {
-        // Минијатурен Камен мост + крст на Водно
-        const deck = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.04, 0.09), stoneMat);
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.045, 0.095), stoneMat);
         deck.position.y = 0.11;
         marker.add(deck);
         for (const px of [-0.11, 0, 0.11]) {
-          const pier = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.1, 0.08), stoneMat);
+          const pier = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.1, 0.085), stoneMat);
           pier.position.set(px, 0.06, 0);
           marker.add(pier);
         }
       } else if (reg.id === 'jugozapaden') {
-        // Црква Св. Јован Канео на карпа
         const body = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), stoneMat);
         body.position.y = 0.1;
         const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.09, 8), stoneMat);
         dome.position.y = 0.2;
-        const roof = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.08, 8), roofMat);
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.085, 8), roofMat);
         roof.position.y = 0.27;
         marker.add(body, dome, roof);
       } else if (reg.id === 'pelagoniski') {
-        // Антички столбови на Хераклеја
         for (const cx of [-0.08, 0, 0.08]) {
-          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.024, 0.2, 8), stoneMat);
+          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.025, 0.2, 8), stoneMat);
           col.position.set(cx, 0.13, 0);
           marker.add(col);
         }
-        const lintel = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.035, 0.07), stoneMat);
+        const lintel = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.038, 0.075), stoneMat);
         lintel.position.y = 0.24;
         marker.add(lintel);
       } else if (reg.id === 'poloski') {
-        // Алпски борови и снежен врв Попова Шапка
         for (const [tx, tz, s] of [
           [-0.08, 0.04, 1],
           [0.08, -0.03, 0.85],
           [0, -0.06, 1.15],
         ]) {
-          const tree = new THREE.Mesh(new THREE.ConeGeometry(0.06 * s, 0.22 * s, 7), pineMat);
+          const tree = new THREE.Mesh(new THREE.ConeGeometry(0.062 * s, 0.22 * s, 7), pineMat);
           tree.position.set(tx, 0.13 * s, tz);
           marker.add(tree);
         }
       } else if (reg.id === 'vardarski') {
-        // Тиквешко винско буре и арка од Стоби
-        const barrel = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.08, 0.08, 0.16, 12),
-          new THREE.MeshStandardMaterial({ color: 0x6f4324, roughness: 0.72 })
+        // Плетена кошница полна со слатки гроздови
+        const basket = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.11, 0.08, 0.12, 12),
+          new THREE.MeshStandardMaterial({ color: 0xb57a3c, roughness: 0.78 })
         );
-        barrel.rotation.z = Math.PI / 2;
-        barrel.position.y = 0.11;
-        marker.add(barrel);
+        basket.position.y = 0.09;
+        const grapes = new THREE.Mesh(
+          new THREE.SphereGeometry(0.09, 10, 10),
+          new THREE.MeshStandardMaterial({ color: 0xa12a5c, roughness: 0.35 })
+        );
+        grapes.position.y = 0.17;
+        marker.add(basket, grapes);
       } else if (reg.id === 'istocen') {
-        // Тврдина Исар над Штип и Кочани
         const tower = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 0.14), stoneMat);
         tower.position.y = 0.14;
-        const crown = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.04, 0.17), roofMat);
+        const crown = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.045, 0.17), roofMat);
         crown.position.y = 0.26;
         marker.add(tower, crown);
       } else if (reg.id === 'jugoistocen') {
-        // Дојранска трскена куќичка на колци
         const hut = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.08, 0.1, 0.12, 8),
-          new THREE.MeshStandardMaterial({ color: 0xa48858, roughness: 0.88 })
+          new THREE.CylinderGeometry(0.085, 0.105, 0.12, 8),
+          new THREE.MeshStandardMaterial({ color: 0xc9a86b, roughness: 0.82 })
         );
         hut.position.y = 0.12;
-        const thatch = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.1, 8), roofMat);
+        const thatch = new THREE.Mesh(new THREE.ConeGeometry(0.135, 0.1, 8), roofMat);
         thatch.position.y = 0.22;
         marker.add(hut, thatch);
       } else if (reg.id === 'severoistocen') {
-        // Мегалитски камења на Кокино
         for (const [mx, mh, rot] of [
           [-0.08, 0.22, 0.12],
           [0.01, 0.27, -0.05],
@@ -568,12 +548,16 @@ export class MacedoniaMap3D {
         }
       }
 
-      // Златен ореол за завршени региони (скриен додека не се заврши играта)
-      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.018, 10, 28), goldMat);
-      halo.rotation.x = Math.PI / 2;
-      halo.position.y = 0.05;
-      halo.visible = false;
+      // Златен ореол + ѕвездичка за освоени региони
+      const halo = new THREE.Group();
       halo.name = 'completionHalo';
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.02, 10, 28), goldMat);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.05;
+      const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.07, 0), goldMat);
+      star.position.y = 0.39;
+      halo.add(ring, star);
+      halo.visible = false;
       marker.add(halo);
 
       marker.traverse((child) => {
@@ -592,10 +576,10 @@ export class MacedoniaMap3D {
   buildClouds() {
     const cloudMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
-      roughness: 1,
+      roughness: 0.95,
       metalness: 0,
       transparent: true,
-      opacity: 0.24,
+      opacity: 0.78,
       depthWrite: false,
     });
 
@@ -603,18 +587,15 @@ export class MacedoniaMap3D {
       const puff = new THREE.Group();
       const count = 3 + (i % 3);
       for (let j = 0; j < count; j++) {
-        const s = new THREE.Mesh(
-          new THREE.SphereGeometry(0.42 + (j % 2) * 0.22, 10, 8),
-          cloudMat
-        );
-        s.scale.set(1.6, 0.42, 1.1);
-        s.position.set((j - 1) * 0.45, (j % 2) * 0.08, ((j * 37) % 10) * 0.04);
+        const s = new THREE.Mesh(new THREE.SphereGeometry(0.38 + (j % 2) * 0.2, 10, 8), cloudMat);
+        s.scale.set(1.5, 0.48, 1.05);
+        s.position.set((j - 1) * 0.4, (j % 2) * 0.09, ((j * 37) % 10) * 0.03);
         puff.add(s);
       }
       const x = -8 + i * 3.1;
       const z = -4.2 + ((i * 2.3) % 8.4);
-      puff.position.set(x, 2.75 + (i % 3) * 0.28, z);
-      puff.userData.speed = 0.09 + (i % 3) * 0.035;
+      puff.position.set(x, 2.85 + (i % 3) * 0.26, z);
+      puff.userData.speed = 0.08 + (i % 3) * 0.03;
       this.mapRoot.add(puff);
       this.clouds.push(puff);
     }
@@ -623,33 +604,34 @@ export class MacedoniaMap3D {
   applyTimeOfDay(mode) {
     this.timeOfDay = mode;
     if (mode === 'morning') {
-      this.scene.background.setHex(0x162128);
-      this.scene.fog.color.setHex(0x162128);
-      this.sunLight.position.set(14, 9.5, -5);
-      this.sunLight.color.setHex(0xffe7c2);
-      this.sunLight.intensity = 2.15;
-      this.hemiLight.color.setHex(0xcbe2f6);
-      this.hemiLight.groundColor.setHex(0x3a3730);
-      this.hemiLight.intensity = 0.78;
-    } else if (mode === 'noon') {
-      this.scene.background.setHex(0x14222b);
-      this.scene.fog.color.setHex(0x14222b);
-      this.sunLight.position.set(4, 18, 6);
-      this.sunLight.color.setHex(0xfff7ea);
-      this.sunLight.intensity = 2.4;
-      this.hemiLight.color.setHex(0xe3f1ff);
-      this.hemiLight.groundColor.setHex(0x3d3b32);
-      this.hemiLight.intensity = 0.85;
+      this.scene.background.setHex(0xbbe2f7);
+      this.scene.fog.color.setHex(0xd8effc);
+      this.sunLight.position.set(13, 10.5, -5);
+      this.sunLight.color.setHex(0xfff0cc);
+      this.sunLight.intensity = 2.25;
+      this.hemiLight.color.setHex(0xe8f6ff);
+      this.hemiLight.groundColor.setHex(0x8ea874);
+      this.hemiLight.intensity = 1.0;
+    } else if (mode === 'sunset') {
+      // Весело златно-прасково зајдисонце (никогаш темно-црно!)
+      this.scene.background.setHex(0xf0b88a);
+      this.scene.fog.color.setHex(0xf5cfa9);
+      this.sunLight.position.set(-12, 9.5, 8);
+      this.sunLight.color.setHex(0xffc978);
+      this.sunLight.intensity = 2.35;
+      this.hemiLight.color.setHex(0xffe0c4);
+      this.hemiLight.groundColor.setHex(0x876e57);
+      this.hemiLight.intensity = 0.92;
     } else {
-      // Златно балканско зајдисонце
-      this.scene.background.setHex(0x15181b);
-      this.scene.fog.color.setHex(0x15181b);
-      this.sunLight.position.set(-12, 8.5, 8);
-      this.sunLight.color.setHex(0xffc98b);
+      // Сончево лето (основно)
+      this.scene.background.setHex(0x9bd6f7);
+      this.scene.fog.color.setHex(0xcdebfb);
+      this.sunLight.position.set(6, 17, 6);
+      this.sunLight.color.setHex(0xfffbf0);
       this.sunLight.intensity = 2.45;
-      this.hemiLight.color.setHex(0xd6c4b0);
-      this.hemiLight.groundColor.setHex(0x2b241f);
-      this.hemiLight.intensity = 0.65;
+      this.hemiLight.color.setHex(0xeef8ff);
+      this.hemiLight.groundColor.setHex(0x93b078);
+      this.hemiLight.intensity = 1.08;
     }
   }
 
@@ -665,6 +647,13 @@ export class MacedoniaMap3D {
     this.motionPaused = paused;
   }
 
+  zoomBy(delta) {
+    this.desiredSpherical.radius = Math.max(
+      6.5,
+      Math.min(19.0, this.desiredSpherical.radius + delta)
+    );
+  }
+
   focusRegion(regionId) {
     this.selectedRegionId = regionId;
     if (!regionId) {
@@ -674,7 +663,7 @@ export class MacedoniaMap3D {
     const reg = REGIONS.find((r) => r.id === regionId);
     if (!reg) return;
     const { x, z } = lonLatToWorld(reg.center[0], reg.center[1]);
-    this.camDesiredTarget.set(x * 0.65, 0.35, z * 0.65);
+    this.camDesiredTarget.set(x * 0.62, 0.3, z * 0.62);
     this.desiredSpherical.radius = 9.4;
     this.desiredSpherical.phi = 0.74;
   }
@@ -682,16 +671,23 @@ export class MacedoniaMap3D {
   resetCamera() {
     this.selectedRegionId = null;
     this.camDesiredTarget.set(0, 0.2, 0.15);
-    this.desiredSpherical = { theta: 0.06, phi: 0.86, radius: 13.8 };
+    this.desiredSpherical = { theta: 0.06, phi: 0.84, radius: 13.6 };
   }
 
   bindEvents() {
     const el = this.renderer.domElement;
 
     this._onPointerDown = (e) => {
-      this.isDragging = true;
-      this.dragMoved = false;
-      this.prevPointer = { x: e.clientX, y: e.clientY };
+      this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.activePointers.size === 1) {
+        this.isDragging = true;
+        this.dragMoved = false;
+        this.prevPointer = { x: e.clientX, y: e.clientY };
+      } else {
+        this.isDragging = false;
+        this.dragMoved = true;
+        this.lastPinchDist = null;
+      }
     };
 
     this._onPointerMove = (e) => {
@@ -699,14 +695,30 @@ export class MacedoniaMap3D {
       this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
 
+      if (this.activePointers.has(e.pointerId)) {
+        this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+
+      // Pinch-to-zoom за таблети и телефони
+      if (this.activePointers.size === 2) {
+        const pts = Array.from(this.activePointers.values());
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (this.lastPinchDist !== null) {
+          this.zoomBy((this.lastPinchDist - dist) * 0.03);
+        }
+        this.lastPinchDist = dist;
+        return;
+      }
+
       if (this.isDragging) {
         const dx = e.clientX - this.prevPointer.x;
         const dy = e.clientY - this.prevPointer.y;
-        if (Math.hypot(dx, dy) > 4) this.dragMoved = true;
-        this.desiredSpherical.theta -= dx * 0.0065;
+        // Поголем праг (10px) за детски допир да не се губи кликот
+        if (Math.hypot(dx, dy) > 10) this.dragMoved = true;
+        this.desiredSpherical.theta -= dx * 0.0062;
         this.desiredSpherical.phi = Math.max(
           0.36,
-          Math.min(1.24, this.desiredSpherical.phi - dy * 0.0055)
+          Math.min(1.22, this.desiredSpherical.phi - dy * 0.0052)
         );
         this.prevPointer = { x: e.clientX, y: e.clientY };
       } else {
@@ -714,7 +726,9 @@ export class MacedoniaMap3D {
       }
     };
 
-    this._onPointerUp = () => {
+    this._onPointerUp = (e) => {
+      this.activePointers.delete(e.pointerId);
+      if (this.activePointers.size < 2) this.lastPinchDist = null;
       if (this.isDragging && !this.dragMoved) {
         const hit = this.pickRegion();
         if (hit) {
@@ -727,10 +741,7 @@ export class MacedoniaMap3D {
 
     this._onWheel = (e) => {
       e.preventDefault();
-      this.desiredSpherical.radius = Math.max(
-        6.5,
-        Math.min(19.5, this.desiredSpherical.radius + e.deltaY * 0.008)
-      );
+      this.zoomBy(e.deltaY * 0.008);
     };
 
     this._onResize = () => this.resize();
@@ -738,6 +749,7 @@ export class MacedoniaMap3D {
     el.addEventListener('pointerdown', this._onPointerDown);
     window.addEventListener('pointermove', this._onPointerMove);
     window.addEventListener('pointerup', this._onPointerUp);
+    window.addEventListener('pointercancel', this._onPointerUp);
     el.addEventListener('wheel', this._onWheel, { passive: false });
     window.addEventListener('resize', this._onResize);
   }
@@ -746,9 +758,7 @@ export class MacedoniaMap3D {
     this.raycaster.setFromCamera(this.pointer, this.camera);
     const meshes = Array.from(this.regionMeshes.values());
     const hits = this.raycaster.intersectObjects(meshes, false);
-    if (hits.length > 0) {
-      return hits[0].object.userData.regionId;
-    }
+    if (hits.length > 0) return hits[0].object.userData.regionId;
     return null;
   }
 
@@ -774,7 +784,6 @@ export class MacedoniaMap3D {
     this.renderer.setSize(w, h);
   }
 
-  // Проекција на 3D точки во 2D екрански координати за анимираниот SVG слој
   projectWorldToScreen(vec3) {
     const v = vec3.clone().project(this.camera);
     const w = this.container.clientWidth || 960;
@@ -787,11 +796,10 @@ export class MacedoniaMap3D {
   }
 
   emitProjection() {
-    const elevScale = 1.12;
     const pins = REGIONS.map((reg) => {
       const { x, z } = lonLatToWorld(reg.center[0], reg.center[1]);
       const lift = this.regionLift.get(reg.id)?.current || 0;
-      const y = getElevation(reg.center[0], reg.center[1]) * elevScale + 0.36 + lift;
+      const y = getElevation(reg.center[0], reg.center[1]) * ELEV_SCALE + 0.4 + lift;
       const p = this.projectWorldToScreen(new THREE.Vector3(x, y, z));
       return { id: reg.id, x: p.x, y: p.y, visible: p.visible };
     });
@@ -801,14 +809,14 @@ export class MacedoniaMap3D {
       width: r.width,
       pts: r.points.map(([lon, lat]) => {
         const { x, z } = lonLatToWorld(lon, lat);
-        const y = getElevation(lon, lat) * elevScale + 0.08;
+        const y = getElevation(lon, lat) * ELEV_SCALE + 0.08;
         return this.projectWorldToScreen(new THREE.Vector3(x, y, z));
       }),
     }));
 
     const peaks = PEAKS.slice(0, 5).map((pk) => {
       const { x, z } = lonLatToWorld(pk.pos[0], pk.pos[1]);
-      const y = getElevation(pk.pos[0], pk.pos[1]) * elevScale + 0.14;
+      const y = getElevation(pk.pos[0], pk.pos[1]) * ELEV_SCALE + 0.14;
       const p = this.projectWorldToScreen(new THREE.Vector3(x, y, z));
       return { name: pk.name, elev: pk.elev, x: p.x, y: p.y, visible: p.visible };
     });
@@ -828,21 +836,17 @@ export class MacedoniaMap3D {
     this.rafId = requestAnimationFrame(() => this.animate());
 
     const dt = Math.min(0.05, this.clock.getDelta());
-    if (!this.motionPaused) {
-      this.elapsed += dt;
-    }
+    if (!this.motionPaused) this.elapsed += dt;
 
-    // Мазно движење на камерата
     const lerp = 1 - Math.exp(-7 * dt);
     this.camTarget.lerp(this.camDesiredTarget, lerp);
     this.spherical.theta += (this.desiredSpherical.theta - this.spherical.theta) * lerp;
     this.spherical.phi += (this.desiredSpherical.phi - this.spherical.phi) * lerp;
     this.spherical.radius += (this.desiredSpherical.radius - this.spherical.radius) * lerp;
 
-    // Суптилно дишење на камерата кога корисникот не влече
     const idleSway =
       !this.isDragging && !this.motionPaused && !this.selectedRegionId
-        ? Math.sin(this.elapsed * 0.22) * 0.025
+        ? Math.sin(this.elapsed * 0.22) * 0.022
         : 0;
 
     const theta = this.spherical.theta + idleSway;
@@ -855,13 +859,11 @@ export class MacedoniaMap3D {
     );
     this.camera.lookAt(this.camTarget);
 
-    // Анимација на водата во езерата
     if (this.waterTex && !this.motionPaused) {
       this.waterTex.offset.x = (this.elapsed * 0.04) % 1;
       this.waterTex.offset.y = (this.elapsed * 0.025) % 1;
     }
 
-    // Движење на облаците
     if (!this.motionPaused) {
       for (const c of this.clouds) {
         c.position.x += c.userData.speed * dt;
@@ -869,13 +871,12 @@ export class MacedoniaMap3D {
       }
     }
 
-    // Подигнување и истакнување на активен/ховериран регион
     for (const reg of REGIONS) {
       const isHovered = this.hoveredRegionId === reg.id;
       const isSelected = this.selectedRegionId === reg.id;
       const isDone = this.completedRegions.has(reg.id);
       const liftState = this.regionLift.get(reg.id);
-      liftState.target = isSelected ? 0.26 : isHovered ? 0.17 : 0;
+      liftState.target = isSelected ? 0.28 : isHovered ? 0.18 : 0;
       liftState.current += (liftState.target - liftState.current) * (1 - Math.exp(-10 * dt));
 
       const group = this.regionGroups.get(reg.id);
@@ -884,32 +885,31 @@ export class MacedoniaMap3D {
       const mesh = this.regionMeshes.get(reg.id);
       const border = this.regionBorderLines.get(reg.id);
       if (isSelected) {
-        mesh.material.emissive.setHex(0x6e4b16);
-        mesh.material.emissiveIntensity = 0.28;
-        border.material.color.setHex(0xf6d378);
-        border.material.opacity = 0.98;
+        mesh.material.emissive.setHex(0xb87e14);
+        mesh.material.emissiveIntensity = 0.22;
+        border.material.color.setHex(0xffe17d);
+        border.material.opacity = 1.0;
       } else if (isHovered) {
-        mesh.material.emissive.setHex(0x4b3412);
-        mesh.material.emissiveIntensity = 0.2;
-        border.material.color.setHex(0xf2cf74);
-        border.material.opacity = 0.9;
+        mesh.material.emissive.setHex(0x8c6316);
+        mesh.material.emissiveIntensity = 0.16;
+        border.material.color.setHex(0xfff1b0);
+        border.material.opacity = 0.95;
       } else if (isDone) {
-        mesh.material.emissive.setHex(0x283318);
-        mesh.material.emissiveIntensity = 0.1;
-        border.material.color.setHex(0xddb559);
-        border.material.opacity = 0.72;
+        mesh.material.emissive.setHex(0x3a6e22);
+        mesh.material.emissiveIntensity = 0.08;
+        border.material.color.setHex(0xffd66b);
+        border.material.opacity = 0.85;
       } else {
         mesh.material.emissive.setHex(0x000000);
         mesh.material.emissiveIntensity = 0;
-        border.material.color.setHex(0xd4b678);
-        border.material.opacity = 0.42;
+        border.material.color.setHex(0xffffff);
+        border.material.opacity = 0.58;
       }
 
-      // Ротација на златниот ореол на завршените региони
       const marker = this.landmarks.get(reg.id);
       const halo = marker?.getObjectByName('completionHalo');
       if (halo && halo.visible && !this.motionPaused) {
-        halo.rotation.z = this.elapsed * 0.9;
+        halo.rotation.y = this.elapsed * 1.3;
       }
     }
 
@@ -924,6 +924,7 @@ export class MacedoniaMap3D {
     el.removeEventListener('pointerdown', this._onPointerDown);
     window.removeEventListener('pointermove', this._onPointerMove);
     window.removeEventListener('pointerup', this._onPointerUp);
+    window.removeEventListener('pointercancel', this._onPointerUp);
     el.removeEventListener('wheel', this._onWheel);
     window.removeEventListener('resize', this._onResize);
     this.renderer.dispose();

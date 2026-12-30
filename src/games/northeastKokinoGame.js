@@ -1,13 +1,14 @@
-// Североисточен регион — „Опсерваторијата Кокино“ (3D Three.js)
-// Астрономско порамнување на сончевиот зрак низ 3.800 години старите мегалитски маркери.
+// Североисточен крај — „Сончевиот календар Кокино“ (Детска 3D игра)
+// Годишни времиња со јасни икони, влечење на Сонцето директно на небото,
+// светлечки златен маркер и „✨ Совршено! Потврди!“ индикатор.
 
 import * as THREE from 'three';
 import { sound } from '../audio/soundEngine.js';
 
 const ALIGNMENTS = [
-  { name: 'Летна солстиција (21 Јуни)', targetAzimuth: -32, notchColor: 0xf4c553 },
-  { name: 'Пролетна рамноденица (21 Март)', targetAzimuth: 2, notchColor: 0xe89948 },
-  { name: 'Зимска солстиција (21 Декември)', targetAzimuth: 34, notchColor: 0x7cb6d9 },
+  { name: '☀️ Лето — Најдолг ден', targetAzimuth: -32, notchColor: 0xffc83b },
+  { name: '🌸 Пролет — Ден и ноќ еднакви', targetAzimuth: 2, notchColor: 0xff9b54 },
+  { name: '❄️ Зима — Најкраток ден', targetAzimuth: 34, notchColor: 0x6ec6f5 },
 ];
 
 export function createNortheastKokinoGame(container, { onHUD, onFinish }) {
@@ -17,29 +18,31 @@ export function createNortheastKokinoGame(container, { onHUD, onFinish }) {
   canvasHost.className = 'kokino-canvas-host';
   wrap.appendChild(canvasHost);
 
-  // Прецизен астрономски лизгач за хоризонтски азимут
   const controlsBar = document.createElement('div');
   controlsBar.className = 'kokino-controls';
   controlsBar.innerHTML = `
     <label for="kokino-azimuth" class="kokino-label">
-      Азимут на изгрејсонце: <strong id="kokino-deg">0°</strong>
+      Позиција на Сонцето ☀️
     </label>
-    <input id="kokino-azimuth" type="range" min="-55" max="55" step="0.5" value="0" />
-    <button type="button" id="kokino-lock-btn" class="btn-primary">Потврди порамнување</button>
+    <div class="kokino-slider-wrap">
+      <span aria-hidden="true">⬅️</span>
+      <input id="kokino-azimuth" type="range" min="-55" max="55" step="1" value="0" />
+      <span aria-hidden="true">➡️</span>
+    </div>
+    <button type="button" id="kokino-lock-btn" class="btn-primary kokino-confirm-btn">Потврди ☀️</button>
   `;
   wrap.appendChild(controlsBar);
   container.appendChild(wrap);
 
   const slider = controlsBar.querySelector('#kokino-azimuth');
-  const degLabel = controlsBar.querySelector('#kokino-deg');
   const lockBtn = controlsBar.querySelector('#kokino-lock-btn');
 
   const w = canvasHost.clientWidth || 720;
-  const h = canvasHost.clientHeight || 360;
+  const h = canvasHost.clientHeight || 350;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x161923);
-  scene.fog = new THREE.Fog(0x161923, 18, 46);
+  scene.background = new THREE.Color(0x5d7ca6);
+  scene.fog = new THREE.Fog(0xdba886, 18, 48);
 
   const camera = new THREE.PerspectiveCamera(50, w / h, 0.1, 100);
   camera.position.set(0, 2.3, 8.6);
@@ -50,54 +53,37 @@ export function createNortheastKokinoGame(container, { onHUD, onFinish }) {
   renderer.setSize(w, h);
   renderer.shadowMap.enabled = true;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  container.querySelector('.kokino-canvas-host').appendChild(renderer.domElement);
+  canvasHost.appendChild(renderer.domElement);
 
-  scene.add(new THREE.HemisphereLight(0xa3b7d9, 0x3a2d24, 0.72));
-  const sunLight = new THREE.DirectionalLight(0xffcb7a, 2.5);
+  scene.add(new THREE.HemisphereLight(0xffe7c7, 0x6e5a47, 1.0));
+  const sunLight = new THREE.DirectionalLight(0xffda85, 2.4);
   sunLight.castShadow = true;
   scene.add(sunLight);
 
-  // Ѕвездено небо во зора
-  const starPos = new Float32Array(180 * 3);
-  for (let i = 0; i < 180; i++) {
-    starPos[i * 3] = (Math.random() - 0.5) * 54;
-    starPos[i * 3 + 1] = 4 + Math.random() * 18;
-    starPos[i * 3 + 2] = -24 - Math.random() * 16;
-  }
-  const starGeo = new THREE.BufferGeometry();
-  starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-  scene.add(
-    new THREE.Points(
-      starGeo,
-      new THREE.PointsMaterial({ color: 0xf4ead2, size: 0.14, transparent: true, opacity: 0.75 })
-    )
-  );
-
-  // Вулканска платформа Татиќев Камен
-  const rockMat = new THREE.MeshStandardMaterial({ color: 0x5c4f44, roughness: 0.92 });
-  const ground = new THREE.Mesh(new THREE.CylinderGeometry(11, 13, 1.2, 24), rockMat);
+  // Камена платформа и трон
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0x8f7b68, roughness: 0.88 });
+  const ground = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 13.5, 1.2, 24), rockMat);
   ground.position.y = -0.6;
   ground.receiveShadow = true;
   scene.add(ground);
 
-  // Камен трон во преден план
-  const throne = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.0, 1.1), rockMat);
+  const throne = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.0, 1.1), rockMat);
   throne.position.set(0, 0.5, 5.1);
   throne.castShadow = true;
   scene.add(throne);
 
-  // Источниот мегалитски гребен со 3 врежани астрономски процепи (маркери)
-  const notchMarkers = [];
+  // Источниот камен гребен со 3 процепи
+  const notchHalos = [];
   const ridgeRadius = 11.5;
   for (let deg = -54; deg <= 54; deg += 5) {
-    const nearNotch = ALIGNMENTS.find((a) => Math.abs(a.targetAzimuth - deg) < 3.5);
+    const nearNotch = ALIGNMENTS.find((a) => Math.abs(a.targetAzimuth - deg) < 3.6);
     const rad = (deg * Math.PI) / 180;
-    const height = nearNotch ? 1.45 : 3.1 + Math.sin(deg * 0.4) * 0.45;
+    const height = nearNotch ? 1.4 : 3.05 + Math.sin(deg * 0.4) * 0.42;
     const stone = new THREE.Mesh(
       new THREE.DodecahedronGeometry(0.95, 0),
       new THREE.MeshStandardMaterial({
-        color: nearNotch ? 0x776554 : 0x4c4138,
-        roughness: 0.9,
+        color: nearNotch ? 0xa89279 : 0x756454,
+        roughness: 0.88,
       })
     );
     stone.scale.set(0.9, height / 1.5, 0.8);
@@ -107,33 +93,40 @@ export function createNortheastKokinoGame(container, { onHUD, onFinish }) {
     scene.add(stone);
   }
 
-  // Златни вертикални нишани во 3-те процепи
+  // Голем светлечки прстен + стрелка над активниот процеп!
   ALIGNMENTS.forEach((al, idx) => {
     const rad = (al.targetAzimuth * Math.PI) / 180;
-    const pillar = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.06, 0.06, 2.8, 8),
-      new THREE.MeshBasicMaterial({
-        color: al.notchColor,
-        transparent: true,
-        opacity: idx === 0 ? 0.85 : 0.25,
-      })
+    const group = new THREE.Group();
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.62, 0.09, 10, 24),
+      new THREE.MeshBasicMaterial({ color: al.notchColor, transparent: true, opacity: 0.92 })
     );
-    pillar.position.set(Math.sin(rad) * (ridgeRadius - 0.5), 2.1, -Math.cos(rad) * (ridgeRadius - 0.5) + 3.5);
-    scene.add(pillar);
-    notchMarkers.push(pillar);
+    ring.position.y = 2.4;
+    const arrow = new THREE.Mesh(
+      new THREE.ConeGeometry(0.32, 0.65, 6),
+      new THREE.MeshBasicMaterial({ color: 0xffe46b })
+    );
+    arrow.rotation.x = Math.PI;
+    arrow.position.y = 3.6;
+    group.add(ring, arrow);
+    group.position.set(Math.sin(rad) * (ridgeRadius - 0.6), 0, -Math.cos(rad) * (ridgeRadius - 0.6) + 3.5);
+    group.lookAt(0, 2.2, 5.1);
+    group.visible = idx === 0;
+    scene.add(group);
+    notchHalos.push(group);
   });
 
-  // Сонце и златен зрак кон тронот
+  // Сонце и златен зрак
   const sunDisc = new THREE.Mesh(
-    new THREE.SphereGeometry(0.75, 20, 20),
-    new THREE.MeshBasicMaterial({ color: 0xffe296 })
+    new THREE.SphereGeometry(0.92, 20, 20),
+    new THREE.MeshBasicMaterial({ color: 0xffe46b })
   );
   scene.add(sunDisc);
 
-  const beamGeo = new THREE.CylinderGeometry(0.09, 0.28, 17, 10, 1, true);
+  const beamGeo = new THREE.CylinderGeometry(0.12, 0.42, 17, 10, 1, true);
   beamGeo.rotateX(Math.PI / 2);
   const beamMat = new THREE.MeshBasicMaterial({
-    color: 0xf7cf6c,
+    color: 0xffe266,
     transparent: true,
     opacity: 0.28,
     side: THREE.DoubleSide,
@@ -145,15 +138,17 @@ export function createNortheastKokinoGame(container, { onHUD, onFinish }) {
   let azimuth = 0;
   let score = 0;
   let finished = false;
+  let draggingSky = false;
   const keys = { left: false, right: false };
 
-  function updateHUD(status) {
+  function updateHUD(status, important = false) {
     const cur = ALIGNMENTS[Math.min(step, ALIGNMENTS.length - 1)];
     onHUD({
       score: `Поени: ${score}`,
-      goal: `Маркер: ${Math.min(step + 1, 3)} / 3`,
+      goal: `Прозорец: ${Math.min(step + 1, 3)} / 3`,
       time: cur.name,
-      status: status || `Порамни го изгрејсонцето низ процепот за ${cur.name}`,
+      status: status || `Помести го Сонцето во светлечкиот круг за ${cur.name}!`,
+      important,
     });
   }
 
@@ -161,8 +156,8 @@ export function createNortheastKokinoGame(container, { onHUD, onFinish }) {
     const rad = (azimuth * Math.PI) / 180;
     const sx = Math.sin(rad) * 16;
     const sz = -Math.cos(rad) * 16 + 3.5;
-    sunDisc.position.set(sx, 2.35, sz);
-    sunLight.position.set(sx, 5.2, sz);
+    sunDisc.position.set(sx, 2.4, sz);
+    sunLight.position.set(sx, 5.5, sz);
 
     const thronePos = new THREE.Vector3(0, 1.0, 5.1);
     const mid = thronePos.clone().add(sunDisc.position).multiplyScalar(0.5);
@@ -171,39 +166,43 @@ export function createNortheastKokinoGame(container, { onHUD, onFinish }) {
 
     const target = ALIGNMENTS[Math.min(step, ALIGNMENTS.length - 1)].targetAzimuth;
     const err = Math.abs(azimuth - target);
-    beamMat.opacity = err < 3.5 ? 0.52 : 0.18;
-    degLabel.textContent = `${azimuth.toFixed(1)}°`;
+    const inTarget = err <= 6.5;
+    beamMat.opacity = inTarget ? 0.68 : 0.22;
+    beamMat.color.setHex(inTarget ? 0xfff085 : 0xffcc55);
+    lockBtn.classList.toggle('is-ready', inTarget);
+    lockBtn.textContent = inTarget ? '✨ Совршено! Потврди!' : 'Потврди ☀️';
   }
 
   function confirmAlignment() {
     if (finished) return;
     const target = ALIGNMENTS[step].targetAzimuth;
     const err = Math.abs(azimuth - target);
-    if (err <= 4.2) {
-      const pts = Math.round(400 - err * 45);
+    if (err <= 6.5) {
+      const pts = Math.round(400 - err * 22);
       score += pts;
-      sound.playCoin();
+      sound.playPerfect();
       step += 1;
       if (step >= ALIGNMENTS.length) {
         finished = true;
-        const stars = score >= 1020 ? 3 : score >= 860 ? 2 : 1;
+        const stars = score >= 900 ? 3 : score >= 760 ? 2 : 1;
         sound.playSuccess();
         onFinish({
           won: true,
           score,
           stars,
-          summary: `Извонредно астрономско знаење! Ги порамни сите 3 мегалитски маркери на Кокино (${score} поени).`,
+          summary: `Браво, мал астроному! Ги порамни сите 3 годишни времиња на Кокино (${score} поени)!`,
         });
       } else {
-        notchMarkers.forEach((m, i) => {
-          m.material.opacity = i === step ? 0.9 : 0.25;
+        notchHalos.forEach((g, i) => {
+          g.visible = i === step;
         });
-        updateHUD(`Одлично порамнување! (+${pts} поени). Следно: ${ALIGNMENTS[step].name}`);
+        updateHUD(`Одлично! ✨ (+${pts} поени). Следно: ${ALIGNMENTS[step].name}`, true);
+        updateSunVisual();
       }
     } else {
-      sound.playError();
-      const hint = azimuth < target ? 'надесно (поголема вредност)' : 'налево (помала вредност)';
-      updateHUD(`Зракот е надвор од процепот — помести го сонцето ${hint}!`);
+      sound.playGentleOops();
+      const hint = azimuth < target ? 'надесно ➡️' : 'налево ⬅️';
+      updateHUD(`Уште малку! Помести го Сонцето ${hint} кон светлечкиот круг!`, true);
     }
   }
 
@@ -212,6 +211,29 @@ export function createNortheastKokinoGame(container, { onHUD, onFinish }) {
     updateSunVisual();
   });
   lockBtn.addEventListener('click', confirmAlignment);
+
+  // Директно влечење на Сонцето со прст или глувче на 3D небото!
+  const setFromPointer = (e) => {
+    const rect = renderer.domElement.getBoundingClientRect();
+    const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    azimuth = Math.max(-55, Math.min(55, Math.round(nx * 55)));
+    slider.value = String(azimuth);
+    updateSunVisual();
+  };
+  const onPointerDown = (e) => {
+    draggingSky = true;
+    setFromPointer(e);
+  };
+  const onPointerMove = (e) => {
+    if (draggingSky) setFromPointer(e);
+  };
+  const onPointerUp = () => {
+    draggingSky = false;
+  };
+
+  renderer.domElement.addEventListener('pointerdown', onPointerDown);
+  window.addEventListener('pointermove', onPointerMove);
+  window.addEventListener('pointerup', onPointerUp);
 
   const onKeyDown = (e) => {
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
@@ -227,7 +249,7 @@ export function createNortheastKokinoGame(container, { onHUD, onFinish }) {
   };
   const onResize = () => {
     const nw = canvasHost.clientWidth || 720;
-    const nh = canvasHost.clientHeight || 360;
+    const nh = canvasHost.clientHeight || 350;
     camera.aspect = nw / nh;
     camera.updateProjectionMatrix();
     renderer.setSize(nw, nh);
@@ -242,19 +264,28 @@ export function createNortheastKokinoGame(container, { onHUD, onFinish }) {
 
   const clock = new THREE.Clock();
   let rafId = null;
+  let elapsed = 0;
 
   function animate() {
     rafId = requestAnimationFrame(animate);
     const dt = Math.min(0.05, clock.getDelta());
+    elapsed += dt;
+
+    // Нежно потскокнување на златната стрелка над активниот процеп
+    const activeHalo = notchHalos[step];
+    if (activeHalo) {
+      activeHalo.children[1].position.y = 3.55 + Math.sin(elapsed * 4.2) * 0.22;
+    }
+
     if (!finished) {
       if (keys.left) {
-        azimuth = Math.max(-55, azimuth - 28 * dt);
-        slider.value = String(azimuth);
+        azimuth = Math.max(-55, azimuth - 32 * dt);
+        slider.value = String(Math.round(azimuth));
         updateSunVisual();
       }
       if (keys.right) {
-        azimuth = Math.min(55, azimuth + 28 * dt);
-        slider.value = String(azimuth);
+        azimuth = Math.min(55, azimuth + 32 * dt);
+        slider.value = String(Math.round(azimuth));
         updateSunVisual();
       }
     }
@@ -265,6 +296,9 @@ export function createNortheastKokinoGame(container, { onHUD, onFinish }) {
   return {
     destroy() {
       cancelAnimationFrame(rafId);
+      renderer.domElement.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('resize', onResize);

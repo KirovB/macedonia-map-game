@@ -1,5 +1,5 @@
-// Вардарски регион — „Берба во Тиквешија“ (3D Three.js)
-// Собирање зрели гроздови Вранец и Смедеревка во дабова кошница низ сончевите лозја.
+// Вардарски крај — „Берба во Тиквешија“ (Сончева 3D берба за деца)
+// Светло попладневно небо, без негативни поени, растечка купчиња грозје во кошницата.
 
 import * as THREE from 'three';
 import { sound } from '../audio/soundEngine.js';
@@ -9,8 +9,8 @@ export function createVardarHarvestGame(container, { onHUD, onFinish }) {
   const h = container.clientHeight || 440;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x2a241c);
-  scene.fog = new THREE.Fog(0x2a241c, 12, 30);
+  scene.background = new THREE.Color(0xa6daf7);
+  scene.fog = new THREE.Fog(0xd8f0fc, 14, 34);
 
   const camera = new THREE.PerspectiveCamera(46, w / h, 0.1, 70);
   camera.position.set(0, 4.2, 9.8);
@@ -23,76 +23,86 @@ export function createVardarHarvestGame(container, { onHUD, onFinish }) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   container.appendChild(renderer.domElement);
 
-  scene.add(new THREE.HemisphereLight(0xffe7c4, 0x3b2c1d, 0.85));
-  const sun = new THREE.DirectionalLight(0xffcb80, 2.2);
-  sun.position.set(7, 11, 6);
+  scene.add(new THREE.HemisphereLight(0xf6fcff, 0x6ea854, 1.05));
+  const sun = new THREE.DirectionalLight(0xfff0c4, 2.2);
+  sun.position.set(7, 13, 6);
   sun.castShadow = true;
   scene.add(sun);
 
-  // Земја и лозови шпалири
+  // Сончева зелена ливада
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(24, 16),
-    new THREE.MeshStandardMaterial({ color: 0x4b3f2b, roughness: 0.94 })
+    new THREE.PlaneGeometry(28, 18),
+    new THREE.MeshStandardMaterial({ color: 0x72b858, roughness: 0.9 })
   );
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
 
-  const postMat = new THREE.MeshStandardMaterial({ color: 0x634529, roughness: 0.88 });
-  const leafMat = new THREE.MeshStandardMaterial({ color: 0x4e7032, roughness: 0.85 });
+  const postMat = new THREE.MeshStandardMaterial({ color: 0x8f6338, roughness: 0.82 });
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x4ca33e, roughness: 0.8 });
 
-  // Горна дрвена пергола од лозје
-  const beam = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.18, 0.22), postMat);
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.2, 0.24), postMat);
   beam.position.set(0, 6.2, 0);
   scene.add(beam);
   for (const px of [-5.2, -1.8, 1.8, 5.2]) {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 6.4, 8), postMat);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 6.4, 8), postMat);
     post.position.set(px, 3.1, -0.4);
     scene.add(post);
-    const canopy = new THREE.Mesh(new THREE.DodecahedronGeometry(1.05, 0), leafMat);
+    const canopy = new THREE.Mesh(new THREE.DodecahedronGeometry(1.08, 0), leafMat);
     canopy.scale.set(1.6, 0.45, 0.9);
-    canopy.position.set(px, 6.35, -0.1);
+    canopy.position.set(px, 6.38, -0.1);
     scene.add(canopy);
   }
 
-  // Дабова кошница на играчот
+  // Плетена кошница со видливи собрани гроздови внатре!
   const basket = new THREE.Group();
   const tub = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.86, 0.65, 0.82, 16),
-    new THREE.MeshStandardMaterial({ color: 0x7c4e24, roughness: 0.76 })
+    new THREE.CylinderGeometry(0.95, 0.7, 0.85, 16),
+    new THREE.MeshStandardMaterial({ color: 0xb87c3e, roughness: 0.72 })
   );
   tub.position.y = 0.45;
   tub.castShadow = true;
   const hoop = new THREE.Mesh(
-    new THREE.TorusGeometry(0.84, 0.045, 8, 20),
-    new THREE.MeshStandardMaterial({ color: 0xc29842, roughness: 0.4, metalness: 0.6 })
+    new THREE.TorusGeometry(0.93, 0.05, 8, 20),
+    new THREE.MeshStandardMaterial({ color: 0xedb847, roughness: 0.35, metalness: 0.45 })
   );
   hoop.rotation.x = Math.PI / 2;
-  hoop.position.y = 0.72;
-  basket.add(tub, hoop);
+  hoop.position.y = 0.76;
+  const pileMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.7, 12, 8),
+    new THREE.MeshStandardMaterial({ color: 0x99265a, roughness: 0.35 })
+  );
+  pileMesh.scale.set(1, 0.45, 1);
+  pileMesh.position.y = 0.55;
+  pileMesh.visible = false;
+  basket.add(tub, hoop, pileMesh);
   scene.add(basket);
 
-  // Фабрика за 3D грозд
-  const vranecMat = new THREE.MeshStandardMaterial({ color: 0x5c142d, roughness: 0.28, metalness: 0.15 });
-  const smedMat = new THREE.MeshStandardMaterial({ color: 0xb7bf43, roughness: 0.32 });
-  const hailMat = new THREE.MeshStandardMaterial({ color: 0x9aa8b2, roughness: 0.45 });
-  const berryGeo = new THREE.SphereGeometry(0.14, 8, 8);
+  const vranecMat = new THREE.MeshStandardMaterial({ color: 0x992259, roughness: 0.25, metalness: 0.1 });
+  const smedMat = new THREE.MeshStandardMaterial({ color: 0xc9d636, roughness: 0.28 });
+  const hailMat = new THREE.MeshStandardMaterial({
+    color: 0xd9f4ff,
+    emissive: 0x5eb8e6,
+    emissiveIntensity: 0.3,
+    roughness: 0.2,
+  });
+  const berryGeo = new THREE.SphereGeometry(0.16, 8, 8);
 
   function createCluster(kind) {
     const g = new THREE.Group();
     if (kind === 'hail') {
-      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 0), hailMat);
-      g.add(rock);
+      const ice = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), hailMat);
+      g.add(ice);
     } else {
       const mat = kind === 'vranec' ? vranecMat : smedMat;
       const offsets = [
-        [0, 0.16, 0],
-        [-0.14, 0.04, 0.05],
-        [0.14, 0.04, -0.04],
-        [0, -0.08, 0.1],
-        [-0.1, -0.14, -0.05],
-        [0.1, -0.14, 0.04],
-        [0, -0.26, 0],
+        [0, 0.17, 0],
+        [-0.15, 0.04, 0.05],
+        [0.15, 0.04, -0.04],
+        [0, -0.09, 0.1],
+        [-0.11, -0.15, -0.05],
+        [0.11, -0.15, 0.04],
+        [0, -0.28, 0],
       ];
       for (const [ox, oy, oz] of offsets) {
         const b = new THREE.Mesh(berryGeo, mat);
@@ -105,29 +115,46 @@ export function createVardarHarvestGame(container, { onHUD, onFinish }) {
   }
 
   const falling = [];
+  const sparkles = [];
   let basketX = 0;
   let targetX = 0;
+  let bounceTimer = 0;
+  let wobbleTimer = 0;
   const keys = { left: false, right: false };
   let score = 0;
   let bunches = 0;
+  const GOAL_BUNCHES = 10;
   let timeLeft = 30;
-  let spawnTimer = 0.3;
+  let spawnTimer = 0.35;
   let finished = false;
   let elapsed = 0;
 
-  function updateHUD(status = 'Собирај Вранец (+100) и Смедеревка (+80), избегнувај град!') {
+  function spawnCatchSparkles(x, isPurple) {
+    const geo = new THREE.OctahedronGeometry(0.1, 0);
+    const col = isPurple ? 0xd94c8c : 0xffe047;
+    for (let i = 0; i < 8; i++) {
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.95 }));
+      m.position.set(x + (Math.random() - 0.5) * 0.8, 0.95, 0);
+      m.userData = { vx: (Math.random() - 0.5) * 2.8, vy: 1.4 + Math.random() * 1.5, life: 0.55 };
+      scene.add(m);
+      sparkles.push(m);
+    }
+  }
+
+  function updateHUD(status, important = false) {
     onHUD({
-      score: `Берба: ${bunches} грозда (${score} п.)`,
-      goal: `Цел: 12 грозда`,
-      time: `Време: ${Math.ceil(timeLeft)}с`,
+      score: `Гроздови: ${bunches} / ${GOAL_BUNCHES}`,
+      goal: `Поени: ${score}`,
+      time: `⏱️ ${Math.ceil(timeLeft)}с`,
       status,
+      important,
     });
   }
 
   function finishGame(won, summary) {
     if (finished) return;
     finished = true;
-    const stars = won ? (score >= 1600 ? 3 : score >= 1100 ? 2 : 1) : 0;
+    const stars = won ? (bunches >= 16 ? 3 : bunches >= 13 ? 2 : 1) : 0;
     if (won) sound.playSuccess();
     else sound.playError();
     onFinish({ won, score, stars, summary });
@@ -160,7 +187,7 @@ export function createVardarHarvestGame(container, { onHUD, onFinish }) {
   renderer.domElement.addEventListener('pointerdown', onPointerMove);
   window.addEventListener('resize', onResize);
 
-  updateHUD();
+  updateHUD('Фаќај ги слатките гроздови 🍇 и пази се од ладниот град ❄️!');
 
   const clock = new THREE.Clock();
   let rafId = null;
@@ -173,12 +200,12 @@ export function createVardarHarvestGame(container, { onHUD, onFinish }) {
     if (!finished) {
       timeLeft -= dt;
       if (timeLeft <= 0) {
-        const won = bunches >= 10;
+        const won = bunches >= GOAL_BUNCHES;
         finishGame(
           won,
           won
-            ? `Богата тиквешка берба! Набра ${bunches} зрели гроздови со ${score} поени.`
-            : `Собра ${bunches} гроздови. Потребни се барем 10 за успешна берба!`
+            ? `Слатка берба во Тиквешија! Набра ${bunches} сочни гроздови (${score} поени)!`
+            : `Собра ${bunches} гроздови — уште малку до ${GOAL_BUNCHES}! Обиди се пак!`
         );
       }
 
@@ -187,16 +214,31 @@ export function createVardarHarvestGame(container, { onHUD, onFinish }) {
       basketX += (targetX - basketX) * Math.min(1, dt * 10);
       basket.position.x = basketX;
 
+      if (bounceTimer > 0) {
+        bounceTimer = Math.max(0, bounceTimer - dt * 4);
+        const s = 1 + Math.sin(bounceTimer * Math.PI) * 0.14;
+        basket.scale.set(s, 2 - s, s);
+      } else {
+        basket.scale.set(1, 1, 1);
+      }
+
+      if (wobbleTimer > 0) {
+        wobbleTimer = Math.max(0, wobbleTimer - dt * 3);
+        basket.rotation.z = Math.sin(wobbleTimer * Math.PI * 4) * 0.22;
+      } else {
+        basket.rotation.z = 0;
+      }
+
       spawnTimer -= dt;
       if (spawnTimer <= 0) {
         const roll = Math.random();
-        const kind = roll < 0.24 ? 'hail' : roll < 0.68 ? 'vranec' : 'smederevka';
+        const kind = roll < 0.2 ? 'hail' : roll < 0.65 ? 'vranec' : 'smederevka';
         const mesh = createCluster(kind);
-        mesh.position.set((Math.random() - 0.5) * 8.4, 6.0, 0);
-        mesh.userData = { kind, vy: 3.6 + Math.random() * 1.9 };
+        mesh.position.set((Math.random() - 0.5) * 8.2, 6.0, 0);
+        mesh.userData = { kind, vy: 2.6 + Math.random() * 1.35 };
         scene.add(mesh);
         falling.push(mesh);
-        spawnTimer = 0.58;
+        spawnTimer = 0.68;
       }
 
       for (let i = falling.length - 1; i >= 0; i--) {
@@ -204,22 +246,28 @@ export function createVardarHarvestGame(container, { onHUD, onFinish }) {
         f.position.y -= f.userData.vy * dt;
         f.rotation.y += dt * 1.6;
 
-        if (f.position.y <= 0.95 && f.position.y >= 0.2 && Math.abs(f.position.x - basketX) < 1.05) {
+        if (f.position.y <= 1.0 && f.position.y >= 0.2 && Math.abs(f.position.x - basketX) < 1.18) {
           scene.remove(f);
           falling.splice(i, 1);
           if (f.userData.kind === 'hail') {
-            score = Math.max(0, score - 120);
-            sound.playError();
-            updateHUD('Град падна во кошницата! -120 поени');
+            // Без негативни поени — само игриво тресење на кошницата!
+            wobbleTimer = 1.0;
+            sound.playGentleOops();
+            updateHUD('Брр, ладно ледено топче! ❄️ Продолжи со гроздовите!', true);
           } else {
             const pts = f.userData.kind === 'vranec' ? 100 : 80;
             score += pts;
             bunches += 1;
-            sound.playCoin();
+            bounceTimer = 1.0;
+            pileMesh.visible = true;
+            pileMesh.position.y = Math.min(0.84, 0.5 + bunches * 0.025);
+            sound.playCombo(bunches % 6);
+            spawnCatchSparkles(basketX, f.userData.kind === 'vranec');
             updateHUD(
               f.userData.kind === 'vranec'
-                ? 'Зрел Вранец! +100 поени'
-                : 'Сончева Смедеревка! +80 поени'
+                ? 'Ммм, сладок Вранец! 🍇 +100'
+                : 'Сончева Смедеревка! ☀️ +80',
+              true
             );
           }
           continue;
@@ -231,8 +279,21 @@ export function createVardarHarvestGame(container, { onHUD, onFinish }) {
         }
       }
 
-      if (Math.floor(elapsed * 3) !== Math.floor((elapsed - dt) * 3)) {
+      if (Math.floor(elapsed * 2) !== Math.floor((elapsed - dt) * 2)) {
         updateHUD();
+      }
+    }
+
+    for (let i = sparkles.length - 1; i >= 0; i--) {
+      const p = sparkles[i];
+      p.position.x += p.userData.vx * dt;
+      p.position.y += p.userData.vy * dt;
+      p.userData.vy -= 3.2 * dt;
+      p.userData.life -= dt;
+      p.material.opacity = Math.max(0, p.userData.life);
+      if (p.userData.life <= 0) {
+        scene.remove(p);
+        sparkles.splice(i, 1);
       }
     }
 
