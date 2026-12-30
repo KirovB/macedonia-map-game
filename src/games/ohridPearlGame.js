@@ -1,16 +1,29 @@
-// Охридски крај — „Ловец на Охридски Бисери“ (Сончева 3D пловидба за деца)
-// Тиркизно езеро, бела пена околу карпите, 1.5с заштита по удар и златни искри.
+// Охридски крај — „Ловец на Охридски Бисери“ (Сончева 3D диорама за деца)
+// Унифицирана балканска Toy-Diorama палета, адаптација 6–8 / 9–12 год.,
+// тиркизно езеро, Св. Јован Канео, бела пена, 1.5с заштита по удар и златни искри.
 
 import * as THREE from 'three';
 import { sound } from '../audio/soundEngine.js';
 
-export function createOhridPearlGame(container, { onHUD, onFinish }) {
+export function createOhridPearlGame(container, { onHUD, onFinish, ageGroup = '6-8' }) {
+  const isHard = ageGroup === '9-12';
+  const GOAL_PEARLS = isHard ? 9 : 5;
+  const MAX_LIVES = isHard ? 3 : 4;
+  const TOTAL_TIME = isHard ? 30 : 32;
+  const BASE_SPEED = isHard ? 8.7 : 6.4;
+  const SPAWN_INTERVAL = isHard ? 0.58 : 0.8;
+  const ROCK_CHANCE = isHard ? 0.3 : 0.18;
+  const PEARL_HIT_X = isHard ? 1.12 : 1.42;
+  const PEARL_HIT_Z = isHard ? 1.4 : 1.68;
+  const ROCK_HIT_X = isHard ? 0.72 : 0.6;
+  const ROCK_HIT_Z = isHard ? 1.08 : 0.92;
+
   const w = container.clientWidth || 720;
   const h = container.clientHeight || 440;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x8bd3f7);
-  scene.fog = new THREE.FogExp2(0xc7ecfd, 0.02);
+  scene.background = new THREE.Color(0x9bd6f7);
+  scene.fog = new THREE.FogExp2(0xd2effd, 0.018);
 
   const camera = new THREE.PerspectiveCamera(50, w / h, 0.1, 90);
   camera.position.set(0, 5.2, 8.2);
@@ -23,13 +36,13 @@ export function createOhridPearlGame(container, { onHUD, onFinish }) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   container.appendChild(renderer.domElement);
 
-  scene.add(new THREE.HemisphereLight(0xf0fbff, 0x2b85a8, 1.05));
-  const sun = new THREE.DirectionalLight(0xfff4d6, 2.2);
-  sun.position.set(-7, 12, -10);
+  scene.add(new THREE.HemisphereLight(0xf4fcff, 0x248aa8, 1.1));
+  const sun = new THREE.DirectionalLight(0xfff4d6, 2.25);
+  sun.position.set(-7, 13, -10);
   sun.castShadow = true;
   scene.add(sun);
 
-  // Сончево тиркизно Охридско Езеро
+  // Сончево тиркизно Охридско Езеро (#1ca3d4)
   const lakeGeo = new THREE.PlaneGeometry(36, 50, 36, 40);
   lakeGeo.rotateX(-Math.PI / 2);
   const lake = new THREE.Mesh(
@@ -39,74 +52,108 @@ export function createOhridPearlGame(container, { onHUD, onFinish }) {
   lake.receiveShadow = true;
   scene.add(lake);
 
-  // Зелена Галичица и Св. Јован Канео на хоризонтот
+  // Зелена Галичица (#3da84f) и црквата Св. Јован Канео (#f5efe0 + златен крст #f4b429)
   const cliff = new THREE.Mesh(
-    new THREE.ConeGeometry(8.5, 5.4, 7),
-    new THREE.MeshStandardMaterial({ color: 0x4e9655, roughness: 0.9 })
+    new THREE.ConeGeometry(8.8, 5.6, 8),
+    new THREE.MeshStandardMaterial({ color: 0x3da84f, roughness: 0.88 })
   );
-  cliff.position.set(-6.5, 2.2, -26);
+  cliff.position.set(-6.5, 2.3, -26);
   scene.add(cliff);
 
-  const church = new THREE.Mesh(
-    new THREE.BoxGeometry(0.95, 1.15, 0.95),
-    new THREE.MeshStandardMaterial({ color: 0xf5e5cc, roughness: 0.7 })
+  const hillRight = new THREE.Mesh(
+    new THREE.ConeGeometry(7.2, 4.2, 8),
+    new THREE.MeshStandardMaterial({ color: 0x56ba5c, roughness: 0.9 })
   );
-  church.position.set(-5.1, 4.1, -24.5);
-  const roof = new THREE.Mesh(
-    new THREE.ConeGeometry(0.75, 0.6, 4),
-    new THREE.MeshStandardMaterial({ color: 0xd95036, roughness: 0.6 })
-  );
-  roof.position.set(-5.1, 4.95, -24.5);
-  roof.rotation.y = Math.PI / 4;
-  scene.add(church, roof);
+  hillRight.position.set(7.8, 1.7, -28);
+  scene.add(hillRight);
 
-  // Дрвено охридско кајче
+  const church = new THREE.Mesh(
+    new THREE.BoxGeometry(1.05, 1.25, 1.05),
+    new THREE.MeshStandardMaterial({ color: 0xf5efe0, roughness: 0.7 })
+  );
+  church.position.set(-5.1, 4.2, -24.3);
+  const roof = new THREE.Mesh(
+    new THREE.ConeGeometry(0.84, 0.65, 4),
+    new THREE.MeshStandardMaterial({ color: 0xe0523c, roughness: 0.58 })
+  );
+  roof.position.set(-5.1, 5.1, -24.3);
+  roof.rotation.y = Math.PI / 4;
+  const kaneoCross = new THREE.Mesh(
+    new THREE.BoxGeometry(0.1, 0.42, 0.1),
+    new THREE.MeshStandardMaterial({ color: 0xf4b429, roughness: 0.3, metalness: 0.4 })
+  );
+  kaneoCross.position.set(-5.1, 5.58, -24.3);
+  scene.add(church, roof, kaneoCross);
+
+  // Меки бели диорама облачиња високо на небото
+  const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 });
+  [
+    [-8, 9.2, -22],
+    [5.5, 9.8, -24],
+  ].forEach(([cx, cy, cz]) => {
+    const cg = new THREE.Group();
+    const a = new THREE.Mesh(new THREE.SphereGeometry(0.95, 10, 8), cloudMat);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.7, 10, 8), cloudMat);
+    b.position.set(0.82, -0.1, 0);
+    const c = new THREE.Mesh(new THREE.SphereGeometry(0.65, 10, 8), cloudMat);
+    c.position.set(-0.78, -0.12, 0);
+    cg.add(a, b, c);
+    cg.position.set(cx, cy, cz);
+    scene.add(cg);
+  });
+
+  // Дрвено охридско кајче со златен раб (#f4b429) и фенер
   const boat = new THREE.Group();
   const hull = new THREE.Mesh(
-    new THREE.BoxGeometry(0.98, 0.38, 2.3),
+    new THREE.BoxGeometry(1.02, 0.38, 2.3),
     new THREE.MeshStandardMaterial({ color: 0xa66332, roughness: 0.72 })
   );
   hull.position.y = 0.22;
   hull.castShadow = true;
+  const trim = new THREE.Mesh(
+    new THREE.BoxGeometry(1.08, 0.09, 2.34),
+    new THREE.MeshStandardMaterial({ color: 0xf4b429, roughness: 0.35, metalness: 0.35 })
+  );
+  trim.position.y = 0.42;
   const bow = new THREE.Mesh(
-    new THREE.ConeGeometry(0.56, 0.85, 4),
+    new THREE.ConeGeometry(0.58, 0.88, 4),
     new THREE.MeshStandardMaterial({ color: 0x8f5228, roughness: 0.72 })
   );
   bow.rotation.x = -Math.PI / 2;
   bow.rotation.y = Math.PI / 4;
   bow.position.set(0, 0.24, -1.52);
   const lantern = new THREE.Mesh(
-    new THREE.SphereGeometry(0.16, 10, 10),
-    new THREE.MeshStandardMaterial({ color: 0xffe478, emissive: 0xf2b029, emissiveIntensity: 0.9 })
+    new THREE.SphereGeometry(0.17, 10, 10),
+    new THREE.MeshStandardMaterial({ color: 0xfff0a3, emissive: 0xf4b429, emissiveIntensity: 1.0 })
   );
-  lantern.position.set(0, 0.54, -1.05);
-  boat.add(hull, bow, lantern);
+  lantern.position.set(0, 0.56, -1.05);
+  boat.add(hull, trim, bow, lantern);
   boat.position.set(0, 0, 2.6);
   scene.add(boat);
 
   const items = [];
   const sparkles = [];
-  const pearlGeo = new THREE.SphereGeometry(0.36, 16, 16);
+  const pearlGeo = new THREE.SphereGeometry(0.38, 16, 16);
   const pearlMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
-    emissive: 0xffe296,
-    emissiveIntensity: 0.45,
+    emissive: 0xffe49c,
+    emissiveIntensity: 0.5,
     roughness: 0.08,
     metalness: 0.32,
   });
   const rockGeo = new THREE.DodecahedronGeometry(0.55, 0);
-  const rockMat = new THREE.MeshStandardMaterial({ color: 0x7c7063, roughness: 0.9 });
-  const foamGeo = new THREE.RingGeometry(0.52, 0.78, 18);
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0x8a7965, roughness: 0.9 });
+  const foamGeo = new THREE.RingGeometry(0.52, 0.8, 18);
   foamGeo.rotateX(-Math.PI / 2);
   const foamMat = new THREE.MeshBasicMaterial({
     color: 0xffffff,
     transparent: true,
-    opacity: 0.82,
+    opacity: 0.85,
     side: THREE.DoubleSide,
   });
 
   function spawnItem() {
-    const isRock = Math.random() < 0.23;
+    const isRock = Math.random() < ROCK_CHANCE;
     const laneX = (Math.random() - 0.5) * 8.0;
     let obj;
     if (isRock) {
@@ -120,7 +167,7 @@ export function createOhridPearlGame(container, { onHUD, onFinish }) {
       obj.position.set(laneX, 0, -22);
     } else {
       obj = new THREE.Mesh(pearlGeo, pearlMat);
-      obj.position.set(laneX, 0.5, -22);
+      obj.position.set(laneX, 0.52, -22);
       obj.castShadow = true;
     }
     obj.userData = { type: isRock ? 'rock' : 'pearl', phase: Math.random() * 6 };
@@ -133,7 +180,11 @@ export function createOhridPearlGame(container, { onHUD, onFinish }) {
     for (let i = 0; i < 10; i++) {
       const m = new THREE.Mesh(
         g,
-        new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xffffff : 0xffdf6b, transparent: true, opacity: 0.95 })
+        new THREE.MeshBasicMaterial({
+          color: i % 2 === 0 ? 0xffffff : 0xf4b429,
+          transparent: true,
+          opacity: 0.95,
+        })
       );
       m.position.set(x, 0.55, z);
       m.userData = { vx: (Math.random() - 0.5) * 3.4, vy: 1.4 + Math.random() * 1.8, life: 0.65 };
@@ -147,10 +198,9 @@ export function createOhridPearlGame(container, { onHUD, onFinish }) {
   const keys = { left: false, right: false };
   let score = 0;
   let pearls = 0;
-  const GOAL_PEARLS = 5;
-  let lives = 3;
+  let lives = MAX_LIVES;
   let invulnTimer = 0;
-  let timeLeft = 30;
+  let timeLeft = TOTAL_TIME;
   let spawnTimer = 0.35;
   let finished = false;
   let elapsed = 0;
@@ -158,7 +208,7 @@ export function createOhridPearlGame(container, { onHUD, onFinish }) {
   function updateHUD(status, important = false) {
     onHUD({
       score: `Бисери: ${pearls} / ${GOAL_PEARLS}`,
-      goal: `Срца: ${'❤️'.repeat(lives)}${'🤍'.repeat(3 - lives)}`,
+      goal: `Срца: ${'❤️'.repeat(lives)}${'🤍'.repeat(MAX_LIVES - lives)}`,
       time: `⏱️ ${Math.ceil(timeLeft)}с`,
       status,
       important,
@@ -168,7 +218,9 @@ export function createOhridPearlGame(container, { onHUD, onFinish }) {
   function finishGame(won, summary) {
     if (finished) return;
     finished = true;
-    const stars = won ? (pearls >= 12 ? 3 : pearls >= 8 ? 2 : 1) : 0;
+    const star3 = isHard ? 15 : 10;
+    const star2 = isHard ? 12 : 7;
+    const stars = won ? (pearls >= star3 ? 3 : pearls >= star2 ? 2 : 1) : 0;
     if (won) sound.playSuccess();
     else sound.playError();
     onFinish({ won, score, stars, summary });
@@ -201,7 +253,7 @@ export function createOhridPearlGame(container, { onHUD, onFinish }) {
   renderer.domElement.addEventListener('pointerdown', onPointerMove);
   window.addEventListener('resize', onResize);
 
-  updateHUD('Собери барем 5 светкави охридски бисери! ✨');
+  updateHUD(`Собери барем ${GOAL_PEARLS} светкави охридски бисери! ✨`);
 
   const clock = new THREE.Clock();
   let rafId = null;
@@ -215,7 +267,10 @@ export function createOhridPearlGame(container, { onHUD, onFinish }) {
     for (let i = 0; i < pos.count; i++) {
       const vx = pos.getX(i);
       const vz = pos.getZ(i);
-      pos.setY(i, Math.sin(vx * 0.65 + elapsed * 2.0) * 0.07 + Math.cos(vz * 0.5 + elapsed * 2.4) * 0.07);
+      pos.setY(
+        i,
+        Math.sin(vx * 0.65 + elapsed * 2.0) * 0.07 + Math.cos(vz * 0.5 + elapsed * 2.4) * 0.07
+      );
     }
     pos.needsUpdate = true;
 
@@ -239,11 +294,12 @@ export function createOhridPearlGame(container, { onHUD, onFinish }) {
         );
       }
 
-      if (keys.left) targetX = Math.max(-4.3, targetX - 7.8 * dt);
-      if (keys.right) targetX = Math.min(4.3, targetX + 7.8 * dt);
+      const steerSpeed = isHard ? 8.8 : 7.8;
+      if (keys.left) targetX = Math.max(-4.3, targetX - steerSpeed * dt);
+      if (keys.right) targetX = Math.min(4.3, targetX + steerSpeed * dt);
 
       const prevX = boatX;
-      boatX += (targetX - boatX) * Math.min(1, dt * 8.5);
+      boatX += (targetX - boatX) * Math.min(1, dt * 8.8);
       boat.position.x = boatX;
       boat.position.y = Math.sin(elapsed * 3.0) * 0.07;
       boat.rotation.z = -(boatX - prevX) * 2.2;
@@ -252,35 +308,37 @@ export function createOhridPearlGame(container, { onHUD, onFinish }) {
       spawnTimer -= dt;
       if (spawnTimer <= 0) {
         spawnItem();
-        spawnTimer = 0.72;
+        spawnTimer = SPAWN_INTERVAL;
       }
 
-      const speed = 7.6 + (30 - timeLeft) * 0.09;
+      const speed = BASE_SPEED + (TOTAL_TIME - timeLeft) * (isHard ? 0.12 : 0.06);
       for (let i = items.length - 1; i >= 0; i--) {
         const it = items[i];
         it.position.z += speed * dt;
         const isPearl = it.userData.type === 'pearl';
         if (isPearl) {
-          it.position.y = 0.5 + Math.sin(elapsed * 4 + it.userData.phase) * 0.12;
+          it.position.y = 0.52 + Math.sin(elapsed * 4 + it.userData.phase) * 0.12;
           it.rotation.y += dt * 2;
         }
 
         const dx = Math.abs(it.position.x - boatX);
         const dz = Math.abs(it.position.z - boat.position.z);
-        const hit = isPearl ? dx < 1.25 && dz < 1.55 : dx < 0.68 && dz < 1.05;
+        const hit = isPearl
+          ? dx < PEARL_HIT_X && dz < PEARL_HIT_Z
+          : dx < ROCK_HIT_X && dz < ROCK_HIT_Z;
 
         if (hit) {
           scene.remove(it);
           items.splice(i, 1);
           if (isPearl) {
             pearls += 1;
-            score += 100;
+            score += isHard ? 120 : 100;
             sound.playCombo(pearls % 6);
             spawnPearlBurst(boatX, boat.position.z - 0.5);
             updateHUD(`Сјаен бисер! ✨ (${pearls} собрани)`, true);
           } else if (invulnTimer <= 0) {
             lives -= 1;
-            invulnTimer = 1.5;
+            invulnTimer = isHard ? 1.3 : 1.7;
             sound.playGentleOops();
             updateHUD('Опс, карпичка! Внимавај на белата пена 🌊', true);
             if (lives <= 0) {

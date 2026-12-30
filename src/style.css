@@ -3,24 +3,25 @@
 :root {
   --bg-page: #f5efe0;
   --bg-card: #fffdf7;
-  --bg-soft: #f7f1e3;
-  --sky-top: #9bd6f7;
-  --sky-bottom: #d9f1fe;
-  --border-soft: #e3d6bc;
+  --bg-soft: #f7f0df;
+  --sky-top: #93d3f7;
+  --sky-bottom: #dcf3ff;
+  --border-soft: #e2d4b7;
   --border-strong: #dfa23a;
-  --text-ink: #1d2f3d;
-  --text-secondary: #4a5e6d;
-  --text-muted: #6c7f8e;
+  --text-ink: #1b2e3d;
+  --text-secondary: #435969;
+  --text-muted: #627787;
   --sun: #f4b429;
-  --sun-bright: #ffd35c;
+  --sun-bright: #ffd45c;
   --coral: #e0523c;
   --coral-hover: #ee624c;
-  --lake: #1c9cc2;
-  --meadow: #3da84f;
-  --radius-sm: 10px;
-  --radius-md: 16px;
-  --radius-lg: 22px;
-  --font-rounded: 'Nunito', 'Rubik', 'Segoe UI Rounded', 'Trebuchet MS', system-ui, -apple-system, sans-serif;
+  --coral-shadow: #ad3421;
+  --lake: #1a97bf;
+  --meadow: #3aa64d;
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+  --font-rounded: 'Nunito', 'Rubik', 'Comfortaa', 'Arial Rounded MT Bold', 'Segoe UI Rounded', 'SF Pro Rounded', 'Trebuchet MS', 'DejaVu Sans', system-ui, -apple-system, sans-serif;
 }
 
 *,
@@ -37,8 +38,8 @@ body {
   background-color: var(--bg-page);
   color: var(--text-ink);
   font-family: var(--font-rounded);
-  font-size: 15px;
-  line-height: 1.45;
+  font-size: 17px;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -68,7 +69,7 @@ body {
   z-index: 9999;
   background: var(--sun);
   color: var(--text-ink);
-  padding: 10px 16px;
+  padding: 10px 18px;
   border-radius: var(--radius-sm);
   font-weight: 800;
   text-decoration: none;
@@ -79,16 +80,34 @@ body {
   outline-offset: 2px;
 }
 
-/* Горна сончева лента */
+/* Вградени сопствени SVG икони */
+.icon-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 0;
+}
+
+.ui-icon {
+  width: 1.18em;
+  height: 1.18em;
+  display: block;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   ЕДНОРЕДНА ЧИСТА ГОРНА ЛЕНТА + ХЕРОЈСКИ 8-СЛОТ ПАСОШ
+   ========================================================================== */
 .top-bar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 14px;
-  padding: 10px 18px;
-  background: linear-gradient(180deg, #fffdf7 0%, #f8f0dc 100%);
-  border-bottom: 2px solid var(--border-soft);
+  gap: 12px;
+  padding: 8px 16px;
+  background: linear-gradient(180deg, #fffdf8 0%, #f8efda 100%);
+  border-bottom: 2.5px solid var(--border-soft);
   flex-shrink: 0;
   z-index: 20;
 }
@@ -97,6 +116,8 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
+  flex-shrink: 1;
 }
 
 .brand-emblem {
@@ -107,99 +128,408 @@ body {
 
 .brand h1 {
   margin: 0;
-  font-size: 1.2rem;
-  font-weight: 800;
+  font-size: 1.12rem;
+  line-height: 1.2;
+  font-weight: 900;
   color: var(--text-ink);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
 }
 
-.brand-sub {
-  margin: 1px 0 0;
-  font-size: 0.78rem;
-  color: var(--text-secondary);
-  font-weight: 600;
-}
-
-.toolbar {
+/* Херојска 8-слот лента за налепници во средина на хедерот */
+.passport-hero {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  padding: 4px 8px;
+  background: #fff9ea;
+  border: 2px solid #ecd08c;
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 8px rgba(173, 126, 26, 0.12);
+  flex-shrink: 0;
+}
+
+.passport-trigger {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  border-radius: 11px;
+  padding: 6px 11px;
+  min-block-size: 46px;
+  background: #e3f5fc;
+  color: #104f69;
+  border: 2px solid #7cc7e0;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.passport-trigger:hover {
+  background: #cdeefa;
+  transform: translateY(-1px);
+}
+
+.passport-count {
+  background: #ffffff;
+  color: #0e4a63;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 900;
+}
+
+.passport-slots {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.passport-slot-btn {
+  appearance: none;
+  position: relative;
+  width: 44px;
+  height: 36px;
+  min-block-size: 36px;
+  padding: 2px;
+  border-radius: 9px;
+  border: 2px dashed #d7c39a;
+  background: #f6eed9;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.passport-slot-btn:hover {
+  transform: translateY(-2px) scale(1.06);
+  border-color: var(--sun);
+}
+
+.passport-slot-btn.is-earned {
+  border-style: solid;
+  border-color: var(--sun);
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(214, 152, 24, 0.25);
+}
+
+.passport-slot-btn .slot-art {
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  overflow: hidden;
+  display: block;
+}
+
+.passport-slot-btn:not(.is-earned) .slot-art {
+  filter: grayscale(1) opacity(0.24);
+}
+
+.slot-stars-badge {
+  position: absolute;
+  bottom: 1px;
+  right: 2px;
+  background: rgba(27, 46, 61, 0.82);
+  color: #ffd44d;
+  font-size: 0.56rem;
+  line-height: 1;
+  padding: 1px 3px;
+  border-radius: 4px;
+  letter-spacing: 0.5px;
+  pointer-events: none;
+}
+
+.slot-lock-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.14);
+}
+
+.stars-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #fff0bd;
+  border: 2px solid var(--sun);
+  color: #7d4b00;
+  padding: 6px 11px;
+  min-block-size: 46px;
+  border-radius: 12px;
+  font-size: 0.88rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.stars-pill .ui-icon-star {
+  color: #e6950b;
+}
+
+/* Компактни десни контроли (3D/2D + Поставки) */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .segmented {
   display: inline-flex;
-  background: #ece3cf;
-  border: 1.5px solid var(--border-soft);
-  border-radius: 12px;
+  background: #ebe1cb;
+  border: 2px solid var(--border-soft);
+  border-radius: 14px;
   padding: 3px;
+  gap: 2px;
 }
 
-.seg-btn,
-.tool-btn,
-.passport-btn {
+.seg-btn {
   appearance: none;
   border: none;
-  border-radius: 9px;
-  padding: 8px 13px;
+  border-radius: 10px;
+  padding: 6px 10px;
   min-block-size: 42px;
+  min-inline-size: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   font-family: inherit;
-  font-size: 0.85rem;
-  font-weight: 700;
+  font-size: 0.84rem;
+  font-weight: 800;
   cursor: pointer;
   color: var(--text-ink);
   background: transparent;
-  transition: background-color 0.16s ease, transform 0.1s ease, box-shadow 0.16s ease;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.tool-btn {
-  background: var(--bg-card);
-  border: 1.5px solid var(--border-soft);
-}
-
-.seg-btn:hover,
-.tool-btn:hover {
-  background: #fff3cf;
+.seg-btn:hover {
+  background: #fff5d6;
 }
 
 .seg-btn.is-active {
   background: var(--sun);
-  color: #1f292e;
-  box-shadow: 0 2px 6px rgba(209, 145, 22, 0.25);
+  color: #1c2830;
+  box-shadow: 0 2px 6px rgba(201, 138, 18, 0.28);
 }
 
-.progress-summary {
+.settings-btn {
+  appearance: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--bg-card);
+  border: 2px solid var(--border-soft);
+  color: var(--text-ink);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.12rem;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.settings-btn:hover {
+  background: #fff3cf;
+  border-color: var(--sun);
+}
+
+/* ==========================================================================
+   РОДИТЕЛСКО POPOVER МЕНИ (Modern Web Guidance + Anchor Positioning Fallback)
+   ========================================================================== */
+@supports not selector(:popover-open) {
+  [popover]:not(.\:popover-open) {
+    display: none;
+  }
+}
+
+.parent-popover {
+  width: min(330px, 92vw);
+  padding: 16px;
+  border: 2.5px solid var(--sun);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-ink);
+  box-shadow: 0 18px 42px rgba(22, 50, 74, 0.26);
+}
+
+[popover].parent-popover:is(:popover-open, .\:popover-open) {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+@supports (position-area: block-end) {
+  .parent-popover {
+    inset: auto;
+    margin: 8px 0 0;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
+
+@supports not (position-area: block-end) {
+  .parent-popover {
+    position: fixed;
+    inset: 72px 16px auto auto;
+    margin: 0;
+  }
+}
+
+.popover-header {
   display: flex;
   align-items: center;
   gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1.5px dashed var(--border-soft);
+  color: var(--text-ink);
 }
 
-.passport-btn {
-  background: #e6f6fc;
-  border: 2px solid var(--lake);
-  color: #11536b;
+.popover-header h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 900;
 }
 
-.passport-btn:hover {
-  background: #d2effa;
+.popover-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
 }
 
-.stars-pill {
-  background: #fff2c4;
-  border: 2px solid var(--sun);
-  color: #8f5800;
-  padding: 7px 12px;
-  border-radius: 999px;
+.popover-section[hidden] {
+  display: none;
+}
+
+.popover-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.popover-choice-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.choice-btn {
+  appearance: none;
+  border: 2px solid var(--border-soft);
+  background: var(--bg-soft);
+  color: var(--text-ink);
+  border-radius: 12px;
+  padding: 8px 10px;
+  min-block-size: 52px;
+  font-family: inherit;
   font-size: 0.88rem;
   font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.2;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 
-/* Главен распоред */
+.choice-btn small {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.choice-btn:hover {
+  background: #fff4d6;
+  border-color: var(--sun);
+}
+
+.choice-btn.is-active {
+  background: #fff0bd;
+  border-color: var(--coral);
+  color: #1b2e3d;
+}
+
+.popover-light-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.light-btn {
+  appearance: none;
+  border: 2px solid var(--border-soft);
+  background: var(--bg-soft);
+  color: var(--text-ink);
+  border-radius: 12px;
+  padding: 8px 6px;
+  min-block-size: 52px;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.light-btn:hover {
+  background: #fff5d6;
+  border-color: var(--sun);
+}
+
+.light-btn.is-active {
+  background: var(--sun);
+  border-color: #c9860d;
+  color: #1c2830;
+}
+
+.popover-toggles {
+  gap: 8px;
+}
+
+.popover-action-btn {
+  appearance: none;
+  width: 100%;
+  min-block-size: 46px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  border: 2px solid var(--border-soft);
+  background: var(--bg-soft);
+  color: var(--text-ink);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.popover-action-btn:hover {
+  background: #fff4d6;
+  border-color: var(--sun);
+}
+
+/* ==========================================================================
+   ГЛАВЕН РАБОТЕН РАСПОРЕД (3D/2D КАРТА + ЧИСТ ДЕТСКИ ПАНЕЛ)
+   ========================================================================== */
 .workspace {
   flex: 1 1 auto;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 368px;
+  grid-template-columns: minmax(0, 1fr) 392px;
 }
 
 .map-viewport {
@@ -253,122 +583,62 @@ body {
 
 .light-halo-text {
   paint-order: stroke;
-  stroke: rgba(255, 253, 246, 0.92);
-  stroke-width: 3.5px;
+  stroke: rgba(255, 253, 246, 0.94);
+  stroke-width: 3.8px;
   stroke-linejoin: round;
 }
 
-/* Водич Маскота: Балканско Рисче */
-.mascot-guide {
-  position: absolute;
-  bottom: 12px;
-  left: 92px;
-  z-index: 8;
-  display: flex;
-  align-items: flex-end;
-  gap: 9px;
-  max-width: min(330px, calc(100% - 210px));
-}
-
-.mascot-avatar {
-  width: 66px;
-  height: 66px;
-  flex-shrink: 0;
-  filter: drop-shadow(0 4px 10px rgba(24, 58, 82, 0.25));
-}
-
-.mascot-svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-.mascot-bubble {
-  background: rgba(255, 253, 247, 0.96);
-  border: 2px solid var(--sun);
-  border-radius: 16px;
-  padding: 9px 13px;
-  box-shadow: 0 6px 18px rgba(24, 58, 82, 0.16);
-}
-
-.mascot-bubble-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.mascot-name {
-  font-size: 0.8rem;
-  color: #b86600;
-}
-
-.mascot-min-btn {
-  appearance: none;
-  border: none;
-  background: #f3ead4;
-  color: var(--text-ink);
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.mascot-bubble p {
-  margin: 3px 0 0;
-  font-size: 0.84rem;
-  color: var(--text-ink);
-  font-weight: 600;
-}
-
-.mascot-guide.is-minimized .mascot-bubble p {
-  display: none;
-}
-
-/* Копчиња за зум + / - / 🏠 */
+/* Копчиња за зум (+ / - / цела карта) */
 .map-zoom-controls {
   position: absolute;
-  bottom: 52px;
+  bottom: 56px;
   right: 16px;
   z-index: 8;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
 }
 
 .zoom-btn {
   appearance: none;
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  background: rgba(255, 253, 247, 0.95);
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  background: rgba(255, 253, 247, 0.96);
   border: 2px solid var(--border-soft);
   color: var(--text-ink);
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   font-weight: 800;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   box-shadow: 0 4px 12px rgba(24, 58, 82, 0.18);
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
 }
 
 .zoom-btn:hover {
-  background: #fff5d6;
+  background: #fff4d1;
   border-color: var(--sun);
+  transform: translateY(-1px);
 }
 
 .map-hint {
   position: absolute;
   bottom: 12px;
-  right: 16px;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 6;
-  background: rgba(255, 253, 247, 0.9);
-  border: 1.5px solid var(--border-soft);
+  background: rgba(255, 253, 247, 0.92);
+  border: 2px solid var(--border-soft);
   color: var(--text-secondary);
-  padding: 6px 12px;
+  padding: 6px 16px;
   border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-size: 0.84rem;
+  font-weight: 800;
+  white-space: nowrap;
   pointer-events: none;
+  box-shadow: 0 3px 10px rgba(24, 58, 82, 0.12);
 }
 
 /* 2D Рамна SVG карта */
@@ -412,27 +682,118 @@ body {
   stroke-width: 3px;
 }
 
-/* Десен сончев инспекторски панел */
+/* ==========================================================================
+   ДЕСЕН ДЕТСКИ ПАНЕЛ: РИСЧЕ ГОРЕ + ЧИСТА КАРТИЧКА + БРЗИ ЧИПОВИ
+   ========================================================================== */
 .inspector-panel {
   display: flex;
   flex-direction: column;
   min-height: 0;
   background: var(--bg-soft);
-  border-left: 2px solid var(--border-soft);
+  border-left: 2.5px solid var(--border-soft);
   overflow-y: auto;
   padding: 14px;
-  gap: 14px;
+  gap: 12px;
 }
 
-.detail-card {
-  background: var(--bg-card);
-  border: 2px solid var(--border-soft);
+/* Целосна фигура на Рисче на врвот на панелот (0% преклопување на пинови!) */
+.mascot-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: linear-gradient(135deg, #fffdf7 0%, #fff4d8 100%);
+  border: 2.5px solid var(--sun);
   border-radius: var(--radius-md);
-  padding: 14px;
+  box-shadow: 0 5px 14px rgba(173, 122, 24, 0.14);
+}
+
+.mascot-avatar {
+  width: 78px;
+  height: 84px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 3px 6px rgba(92, 45, 30, 0.16));
+}
+
+.mascot-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.mascot-speech {
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  box-shadow: 0 4px 14px rgba(100, 78, 36, 0.08);
+  gap: 5px;
+}
+
+.mascot-speech-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mascot-name {
+  font-size: 0.92rem;
+  font-weight: 900;
+  color: #a85400;
+}
+
+.quick-age-bar {
+  display: inline-flex;
+  background: #f2e4c2;
+  border: 1.5px solid #e3cb96;
+  border-radius: 999px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.age-chip {
+  appearance: none;
+  border: none;
+  border-radius: 999px;
+  padding: 3px 9px;
+  min-block-size: 30px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.age-chip:hover {
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.age-chip.is-active {
+  background: var(--coral);
+  color: #ffffff;
+}
+
+.mascot-speech p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.38;
+  font-weight: 700;
+  color: var(--text-ink);
+}
+
+/* Поедноставена картичка за крајот */
+.detail-card {
+  background: var(--bg-card);
+  border: 2.5px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 6px 18px rgba(100, 78, 36, 0.09);
 }
 
 .detail-header {
@@ -442,13 +803,14 @@ body {
 }
 
 .detail-emblem {
-  width: 98px;
-  height: 64px;
+  width: 106px;
+  height: 68px;
   flex-shrink: 0;
-  border-radius: 12px;
+  border-radius: 13px;
   overflow: hidden;
   border: 2px solid var(--border-soft);
   background: #e6f5fd;
+  box-shadow: 0 3px 8px rgba(24, 58, 82, 0.1);
 }
 
 .emblem-svg {
@@ -457,117 +819,152 @@ body {
   display: block;
 }
 
+.detail-titles {
+  min-width: 0;
+}
+
 .detail-titles h2 {
   margin: 0;
-  font-size: 1.15rem;
-  font-weight: 800;
+  font-size: 1.24rem;
+  line-height: 1.2;
+  font-weight: 900;
   color: var(--text-ink);
 }
 
 .detail-cities {
   margin: 3px 0 0;
-  font-size: 0.82rem;
+  font-size: 0.86rem;
   color: var(--lake);
-  font-weight: 700;
+  font-weight: 800;
 }
 
-.detail-desc {
-  margin: 0;
-  font-size: 0.88rem;
-  color: var(--text-secondary);
-}
-
-.detail-meta {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin: 0;
-  padding: 9px 0;
-  border-top: 1.5px dashed var(--border-soft);
-  border-bottom: 1.5px dashed var(--border-soft);
-}
-
-.detail-meta dt {
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-  font-weight: 700;
-}
-
-.detail-meta dd {
-  margin: 2px 0 0;
-  font-size: 0.82rem;
-  color: var(--text-ink);
-  font-weight: 700;
-}
-
-.game-preview-box {
-  background: #fff9e8;
-  border: 2px solid #f2cc70;
-  border-radius: var(--radius-sm);
-  padding: 12px;
+/* Една детска реченица + 🔊 Слушни копче */
+.detail-fact-row {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 9px;
+  padding: 11px 13px;
+  background: #eff9fd;
+  border: 2px solid #c3e6f5;
+  border-radius: 14px;
+}
+
+.detail-fact-line {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.45;
+  font-weight: 700;
+  color: #174459;
+}
+
+.read-aloud-btn {
+  appearance: none;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-block-size: 46px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 2px solid var(--lake);
+  background: #ffffff;
+  color: #105570;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 2px 0 #157b9c;
+  transition: background-color 0.15s ease, transform 0.1s ease, color 0.15s ease;
+}
+
+.read-aloud-btn:hover {
+  background: #ddf3fc;
+}
+
+.read-aloud-btn:active {
+  transform: translateY(1px);
+}
+
+.read-aloud-btn.is-speaking {
+  background: var(--lake);
+  color: #ffffff;
+  box-shadow: 0 2px 0 #0f627d;
+}
+
+/* Кутија за игра + ОГРОМНО Играј! копче */
+.game-preview-box {
+  background: #fff9e6;
+  border: 2.5px solid #f2ca68;
+  border-radius: 15px;
+  padding: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .game-preview-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
 }
 
 .game-badge {
   display: inline-block;
-  font-size: 0.74rem;
-  font-weight: 800;
+  font-size: 0.78rem;
+  font-weight: 900;
   letter-spacing: 0.03em;
   color: #5c3a00;
   background: var(--sun-bright);
-  padding: 3px 10px;
+  padding: 3px 11px;
   border-radius: 999px;
 }
 
 .detail-stars {
-  color: #e69b10;
-  font-size: 1.05rem;
-  letter-spacing: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #e6950b;
+  font-size: 1.15rem;
+}
+
+.detail-stars .star-dim {
+  color: #dfd0ac;
 }
 
 .game-preview-box h3 {
-  margin: 2px 0 0;
-  font-size: 1.02rem;
-  font-weight: 800;
+  margin: 0;
+  font-size: 1.12rem;
+  line-height: 1.25;
+  font-weight: 900;
   color: var(--text-ink);
 }
 
-.game-preview-box p {
-  margin: 0;
-  font-size: 0.84rem;
-  color: var(--text-secondary);
-}
-
+/* Главни копчиња (min 46px+) */
 .btn-primary,
 .btn-secondary,
 .btn-close,
 .btn-hint {
   appearance: none;
   border: none;
-  border-radius: 12px;
+  border-radius: 14px;
   font-family: inherit;
-  font-weight: 800;
+  font-weight: 900;
   cursor: pointer;
-  min-block-size: 46px;
-  padding: 10px 16px;
-  font-size: 0.94rem;
+  min-block-size: 48px;
+  padding: 10px 18px;
+  font-size: 0.98rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   transition: background-color 0.16s ease, transform 0.1s ease, box-shadow 0.16s ease;
 }
 
 .btn-primary {
   background: var(--coral);
   color: #ffffff;
-  box-shadow: 0 3px 0 #b03623;
+  box-shadow: 0 4px 0 var(--coral-shadow);
 }
 
 .btn-primary:hover {
@@ -576,36 +973,40 @@ body {
 
 .btn-primary:active {
   transform: translateY(2px);
-  box-shadow: 0 1px 0 #b03623;
+  box-shadow: 0 2px 0 var(--coral-shadow);
 }
 
 .btn-primary.is-ready {
   background: var(--meadow);
-  box-shadow: 0 3px 0 #267834;
+  box-shadow: 0 4px 0 #267834;
 }
 
 .btn-play {
   margin-top: 4px;
   width: 100%;
-  font-size: 0.96rem;
+  min-block-size: 58px;
+  font-size: 1.18rem;
+  border-radius: 16px;
+  letter-spacing: 0.01em;
 }
 
 .btn-secondary {
-  background: #efe7d3;
+  background: #efe6d1;
   color: var(--text-ink);
   border: 2px solid var(--border-soft);
 }
 
 .btn-secondary:hover {
-  background: #e6dac0;
+  background: #e5d8bc;
 }
 
 .btn-close {
   background: #f5ecda;
   color: var(--text-ink);
-  border: 1.5px solid var(--border-soft);
-  min-block-size: 42px;
-  font-size: 0.85rem;
+  border: 2px solid var(--border-soft);
+  min-block-size: 46px;
+  padding: 8px 14px;
+  font-size: 0.88rem;
 }
 
 .btn-close:hover {
@@ -616,98 +1017,79 @@ body {
   background: #fff3c4;
   color: #6b4300;
   border: 2px solid var(--sun);
-  min-block-size: 40px;
-  padding: 6px 14px;
-  font-size: 0.85rem;
+  min-block-size: 46px;
+  padding: 8px 16px;
+  font-size: 0.9rem;
 }
 
 .btn-hint:hover {
   background: #ffe899;
 }
 
-/* Листа на 8 краишта */
-.nav-heading {
-  margin: 0 0 8px;
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-muted);
-  font-weight: 800;
+/* Суптилна хоризонтална лента за брз избор на 8 краишта */
+.regions-pills-nav {
+  margin-top: auto;
+  padding-top: 4px;
 }
 
-.regions-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 7px;
-}
-
-.region-row-btn {
-  width: 100%;
+.regions-pills {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 9px 12px;
-  min-block-size: 48px;
-  background: var(--bg-card);
-  border: 1.5px solid var(--border-soft);
-  border-radius: 12px;
-  color: var(--text-ink);
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.region-row-btn:hover {
-  background: #fff8e2;
+.region-pill-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 38px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1.8px solid var(--border-soft);
+  color: var(--text-ink);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+}
+
+.region-pill-btn:hover {
+  background: #fff6dc;
+  border-color: var(--sun);
+  transform: translateY(-1px);
+}
+
+.region-pill-btn.is-active {
+  background: #fff1c2;
+  border-color: var(--coral);
+  color: #1b2e3d;
+}
+
+.region-pill-btn.is-won {
   border-color: var(--sun);
 }
 
-.region-row-btn.is-active {
-  background: #fff3cc;
-  border-color: var(--coral);
-  border-width: 2px;
-}
-
-.region-row-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
 .region-swatch {
-  width: 13px;
-  height: 13px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   flex-shrink: 0;
-  border: 2px solid #ffffff;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15);
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.16);
 }
 
-.region-row-name {
-  font-size: 0.9rem;
-  font-weight: 800;
-  display: block;
+.pill-star-mark {
+  color: #e6950b;
+  font-size: 0.78rem;
+  line-height: 1;
 }
 
-.region-row-game {
-  display: block;
-  font-size: 0.76rem;
-  color: var(--text-muted);
-  font-weight: 600;
-}
-
-.region-row-stars {
-  font-size: 0.92rem;
-  color: #e69b10;
-  flex-shrink: 0;
-}
-
-/* Нативни модални дијалози (Modern Web Guidance) */
+/* ==========================================================================
+   НАТИВНИ МОДАЛНИ ДИЈАЛОЗИ (Modern Web Guidance)
+   ========================================================================== */
 dialog.game-dialog,
 dialog.passport-dialog {
   padding: 0;
@@ -715,9 +1097,9 @@ dialog.passport-dialog {
   border-radius: var(--radius-lg);
   background: var(--bg-card);
   color: var(--text-ink);
-  width: min(860px, 95vw);
+  width: min(880px, 95vw);
   max-height: 92dvh;
-  box-shadow: 0 24px 64px rgba(24, 52, 74, 0.38);
+  box-shadow: 0 24px 64px rgba(24, 52, 74, 0.4);
 }
 
 dialog.game-dialog[open],
@@ -731,7 +1113,7 @@ dialog:modal {
 }
 
 dialog::backdrop {
-  background: rgba(24, 58, 84, 0.52);
+  background: rgba(22, 54, 80, 0.54);
   backdrop-filter: blur(4px);
   overflow: hidden;
   overscroll-behavior: contain;
@@ -756,15 +1138,19 @@ dialog::backdrop {
 
 .dialog-header h1 {
   margin: 4px 0 2px;
-  font-size: 1.24rem;
-  font-weight: 800;
+  font-size: 1.28rem;
+  line-height: 1.22;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .dialog-sub {
   margin: 0;
-  font-size: 0.84rem;
+  font-size: 0.88rem;
   color: var(--text-secondary);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .game-hud {
@@ -772,16 +1158,16 @@ dialog::backdrop {
   flex-wrap: wrap;
   gap: 8px;
   padding: 9px 18px;
-  background: #f9f3e5;
+  background: #f9f2e2;
   border-bottom: 1.5px solid var(--border-soft);
 }
 
 .hud-chip {
   background: #ffffff;
-  border: 1.5px solid var(--border-soft);
-  padding: 5px 12px;
+  border: 1.8px solid var(--border-soft);
+  padding: 5px 13px;
   border-radius: 999px;
-  font-size: 0.85rem;
+  font-size: 0.88rem;
   font-weight: 800;
   color: var(--text-ink);
 }
@@ -789,18 +1175,18 @@ dialog::backdrop {
 .hud-status {
   margin: 0;
   padding: 8px 18px;
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: #15536e;
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #14506b;
   background: #e6f6fc;
-  border-bottom: 1.5px solid #c2e7f5;
-  min-height: 36px;
+  border-bottom: 1.5px solid #bfe6f5;
+  min-height: 40px;
 }
 
 .game-stage-wrap {
   position: relative;
   width: 100%;
-  height: min(440px, 56dvh);
+  height: min(460px, 56dvh);
   background: #cdebfb;
   overflow: hidden;
 }
@@ -817,22 +1203,46 @@ dialog::backdrop {
   touch-action: none;
 }
 
-/* Почетен прекривач „Почни! ▶“ и резултат со конфети */
+/* Почетен прекривач, 3-2-1 одбројување и прослава на резултат */
 .start-overlay,
-.result-overlay {
+.result-overlay,
+.countdown-overlay {
   position: absolute;
   inset: 0;
   background: rgba(244, 249, 252, 0.9);
   display: grid;
   place-items: center;
-  padding: 18px;
+  padding: 16px;
   z-index: 10;
   overflow-y: auto;
 }
 
+.countdown-overlay {
+  background: rgba(24, 62, 92, 0.42);
+  backdrop-filter: blur(2px);
+  z-index: 12;
+  overflow: hidden;
+}
+
 .start-overlay[hidden],
-.result-overlay[hidden] {
+.result-overlay[hidden],
+.countdown-overlay[hidden] {
   display: none;
+}
+
+.countdown-number {
+  min-width: 140px;
+  min-height: 140px;
+  padding: 14px 32px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 32% 28%, #fffbe6 0%, #ffd24c 68%, #f0a418 100%);
+  border: 6px solid #ffffff;
+  color: #1b2e3d;
+  font-size: 3.4rem;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 16px 36px rgba(24, 52, 74, 0.34);
 }
 
 .start-card,
@@ -841,19 +1251,42 @@ dialog::backdrop {
   background: var(--bg-card);
   border: 3px solid var(--sun);
   border-radius: var(--radius-md);
-  padding: 20px 24px;
-  max-width: 470px;
+  padding: 18px 22px;
+  max-width: 500px;
   width: 100%;
   text-align: center;
-  box-shadow: 0 12px 32px rgba(24, 58, 82, 0.18);
+  box-shadow: 0 14px 34px rgba(24, 58, 82, 0.2);
   z-index: 2;
+}
+
+.start-visuals {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+
+.overlay-mascot {
+  width: 82px;
+  height: 88px;
+  flex-shrink: 0;
+}
+
+.overlay-mascot:empty {
+  display: none;
+}
+
+.result-mascot {
+  margin: 0 auto 4px;
+  width: 86px;
+  height: 92px;
 }
 
 .start-emblem {
   width: 132px;
   height: 84px;
-  margin: 0 auto 10px;
-  border-radius: 12px;
+  border-radius: 13px;
   overflow: hidden;
   border: 2px solid var(--border-soft);
 }
@@ -861,42 +1294,47 @@ dialog::backdrop {
 .start-card h2,
 .result-card h2 {
   margin: 0;
-  font-size: 1.28rem;
-  font-weight: 800;
+  font-size: 1.32rem;
+  font-weight: 900;
 }
 
 .start-card p {
   margin: 8px 0 16px;
   color: var(--text-secondary);
-  font-size: 0.94rem;
-  font-weight: 600;
+  font-size: 0.96rem;
+  font-weight: 700;
 }
 
 .btn-start-big {
-  font-size: 1.05rem;
-  padding: 12px 26px;
+  font-size: 1.1rem;
+  min-block-size: 54px;
+  padding: 12px 28px;
 }
 
 .result-stars {
-  margin: 8px 0;
-  font-size: 2.1rem;
+  margin: 6px 0;
+  font-size: 2.2rem;
   color: #e69b10;
   letter-spacing: 6px;
+  line-height: 1.1;
 }
 
 .star-pop {
   display: inline-block;
 }
 
+/* Отклучена налепница со печат (sticker-stamp-in) и холографски 3-ѕвезди сјај (is-holo) */
 .unlocked-sticker {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   gap: 12px;
   text-align: left;
   background: #fff9e5;
-  border: 2px solid var(--sun);
-  border-radius: 12px;
-  padding: 8px 12px;
+  border: 2.5px solid var(--sun);
+  border-radius: 14px;
+  padding: 10px 14px;
   margin: 8px auto 10px;
 }
 
@@ -905,17 +1343,18 @@ dialog::backdrop {
 }
 
 .unlocked-sticker-emblem {
-  width: 72px;
-  height: 46px;
+  width: 78px;
+  height: 50px;
   flex-shrink: 0;
-  border-radius: 8px;
+  border-radius: 9px;
   overflow: hidden;
+  border: 1.5px solid var(--border-soft);
 }
 
 .unlocked-tag {
   display: block;
-  font-size: 0.72rem;
-  font-weight: 800;
+  font-size: 0.74rem;
+  font-weight: 900;
   text-transform: uppercase;
   color: var(--meadow);
 }
@@ -923,19 +1362,20 @@ dialog::backdrop {
 .result-summary {
   margin: 0 0 10px;
   color: var(--text-ink);
-  font-size: 0.9rem;
-  font-weight: 700;
+  font-size: 0.94rem;
+  font-weight: 800;
 }
 
 .result-fact {
   margin: 0 0 14px;
-  padding: 9px 12px;
-  border-radius: 10px;
+  padding: 10px 13px;
+  border-radius: 12px;
   background: #e9f6fc;
-  border: 1.5px solid #bce2f2;
+  border: 1.8px solid #bce2f2;
   color: #16485e;
-  font-size: 0.84rem;
+  font-size: 0.88rem;
   text-align: left;
+  font-weight: 600;
 }
 
 .result-actions {
@@ -962,21 +1402,23 @@ dialog::backdrop {
 }
 
 .dialog-footer {
-  padding: 9px 18px;
-  font-size: 0.82rem;
+  padding: 10px 18px;
+  font-size: 0.86rem;
   color: var(--text-secondary);
   background: #fff9eb;
   border-top: 1.5px solid var(--border-soft);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .controls-label {
   color: var(--coral);
-  font-weight: 800;
+  font-weight: 900;
   margin-right: 6px;
 }
 
-/* SVG загатки (Хераклеја и Кочани) + Дојран + Кокино */
+/* ==========================================================================
+   SVG ЗАГАТКИ (ХЕРАКЛЕЈА И КОЧАНИ) + ДОЈРАН + КОКИНО (ЗАЧУВАН ДОГОВОР)
+   ========================================================================== */
 .svg-game-stage {
   width: 100%;
   height: 100%;
@@ -1058,7 +1500,7 @@ dialog::backdrop {
 }
 
 .kokino-label {
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   font-weight: 800;
   color: var(--text-ink);
 }
@@ -1083,7 +1525,7 @@ dialog::backdrop {
   color: var(--text-ink);
   padding: 7px 14px;
   border-radius: 999px;
-  font-size: 0.92rem;
+  font-size: 0.94rem;
   font-weight: 800;
 }
 
@@ -1093,43 +1535,230 @@ dialog::backdrop {
   color: #185c24;
 }
 
-/* Пасош со налепници */
+/* ==========================================================================
+   ПАСОШ СО НАЛЕПНИЦИ + ХОЛОГРАФСКИ 3-ЅВЕЗДИ СЈАЈ + ДИПЛОМА ЗА ПЕЧАТЕЊЕ
+   ========================================================================== */
 .passport-body {
-  padding: 16px 18px 20px;
+  padding: 16px 18px 22px;
   overflow-y: auto;
   background: var(--bg-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 .grand-banner {
-  background: linear-gradient(90deg, #fff2bf 0%, #ffe07d 100%);
+  background: linear-gradient(90deg, #fff2bf 0%, #ffdf75 100%);
   border: 2.5px solid #e69b10;
-  border-radius: 14px;
+  border-radius: 15px;
   padding: 12px 16px;
-  margin-bottom: 14px;
   text-align: center;
-  font-size: 0.96rem;
+  font-size: 0.98rem;
   color: #543300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .grand-banner[hidden] {
   display: none;
 }
 
+/* Диплома за Голем Истражувач на Македонија */
+.certificate-section {
+  background: #fffdf8;
+  border: 2.5px solid #e6ae36;
+  border-radius: var(--radius-md);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 8px 22px rgba(173, 122, 24, 0.14);
+}
+
+.certificate-section[hidden] {
+  display: none;
+}
+
+.cert-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cert-label {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--text-ink);
+}
+
+.cert-input-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cert-name-input {
+  flex: 1 1 220px;
+  min-block-size: 48px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 2px solid var(--border-strong);
+  background: #ffffff;
+  color: var(--text-ink);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.cert-print-btn {
+  flex-shrink: 0;
+}
+
+.certificate-sheet {
+  background: linear-gradient(160deg, #fffdf5 0%, #fff6dc 100%);
+  border: 4px solid #dfa226;
+  border-radius: 16px;
+  padding: 10px;
+  box-shadow: inset 0 0 0 2px #f6d57a;
+}
+
+.cert-inner-frame {
+  border: 2px dashed #e0a62f;
+  border-radius: 11px;
+  padding: 18px 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cert-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cert-sun {
+  width: 54px;
+  height: 54px;
+  flex-shrink: 0;
+}
+
+.cert-heading-block {
+  flex: 1 1 auto;
+}
+
+.cert-kicker {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: #a85e00;
+}
+
+.cert-title {
+  margin: 2px 0 0;
+  font-size: 1.32rem;
+  line-height: 1.2;
+  font-weight: 900;
+  color: #1b2e3d;
+}
+
+.cert-mascot {
+  width: 68px;
+  height: 74px;
+  flex-shrink: 0;
+}
+
+.cert-lead {
+  margin: 2px 0 0;
+  font-size: 0.92rem;
+  color: var(--text-secondary);
+  font-weight: 700;
+}
+
+.cert-recipient {
+  margin: 0 auto;
+  padding: 4px 20px 6px;
+  min-width: 240px;
+  font-size: 1.65rem;
+  line-height: 1.2;
+  font-weight: 900;
+  color: var(--coral);
+  border-bottom: 2.5px solid #e6b23e;
+}
+
+.cert-body {
+  margin: 0 auto;
+  max-width: 520px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-ink);
+}
+
+.cert-emblems-row {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.cert-mini-emblem {
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1.5px solid #e3b349;
+  aspect-ratio: 120 / 76;
+}
+
+.cert-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1.5px solid #ebd7a5;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--text-secondary);
+}
+
+.cert-meta-pill {
+  background: #fff2c4;
+  border: 1.5px solid #e8b339;
+  color: #6e4200;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.cert-signature {
+  color: #9e4b00;
+  font-weight: 900;
+}
+
+/* Мрежа со 8 налепници */
 .passport-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: 12px;
 }
 
 .sticker-card {
+  position: relative;
+  overflow: hidden;
   background: var(--bg-card);
   border: 2px solid var(--border-soft);
-  border-radius: 14px;
-  padding: 10px;
+  border-radius: 15px;
+  padding: 11px;
   text-align: center;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
 
 .sticker-card.is-unlocked {
@@ -1138,8 +1767,21 @@ dialog::backdrop {
   box-shadow: 0 4px 12px rgba(214, 156, 36, 0.16);
 }
 
+.sticker-card.is-highlighted {
+  box-shadow: 0 0 0 3px var(--coral), 0 8px 20px rgba(224, 82, 60, 0.22);
+}
+
+.sticker-card.is-locked {
+  cursor: pointer;
+}
+
+.sticker-card.is-locked:hover {
+  border-color: var(--lake);
+  transform: translateY(-2px);
+}
+
 .sticker-card.is-locked .sticker-art {
-  filter: grayscale(1) opacity(0.35);
+  filter: grayscale(1) opacity(0.32);
 }
 
 .sticker-art {
@@ -1151,23 +1793,53 @@ dialog::backdrop {
 }
 
 .sticker-title {
-  font-size: 0.86rem;
-  font-weight: 800;
+  font-size: 0.9rem;
+  font-weight: 900;
   color: var(--text-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
 }
 
 .sticker-region {
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   color: var(--text-muted);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .sticker-stars {
-  font-size: 0.95rem;
-  color: #e69b10;
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: #e6950b;
 }
 
-/* SVG и прославни анимации (prefers-reduced-motion: no-preference) */
+/* Холографски 3-ѕвезди сјај (.is-holo) за совршени налепници! */
+.is-holo {
+  border-color: #f0ab16 !important;
+  box-shadow: 0 0 0 1.5px rgba(255, 224, 102, 0.7), 0 8px 22px rgba(235, 162, 18, 0.32) !important;
+}
+
+.is-holo::after {
+  content: '';
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0) 32%,
+    rgba(255, 243, 176, 0.58) 45%,
+    rgba(130, 232, 255, 0.42) 52%,
+    rgba(255, 184, 224, 0.42) 58%,
+    rgba(255, 255, 255, 0) 70%
+  );
+  transform: translateX(-110%) rotate(8deg);
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* ==========================================================================
+   АНИМАЦИИ (строго под prefers-reduced-motion: no-preference + motion-paused)
+   ========================================================================== */
 .river-flow-pulse,
 .canal-water-flow,
 .svg-wave-flow,
@@ -1202,7 +1874,7 @@ dialog::backdrop {
     animation: floatY 3.0s ease-in-out infinite;
   }
   body:not(.motion-paused) .svg-pulse-slow {
-    animation: softPulse 3.4s ease-in-out infinite;
+    animation: softPulse 3.2s ease-in-out infinite;
   }
   body:not(.motion-paused) .svg-sway {
     animation: gentleSway 3.2s ease-in-out infinite;
@@ -1224,6 +1896,29 @@ dialog::backdrop {
   }
   body:not(.motion-paused) .confetti-piece {
     animation: confettiFall 2.2s ease-out forwards;
+  }
+
+  /* Нови прославни и маскотни анимации */
+  body:not(.motion-paused) .sticker-stamp-in {
+    animation: stickerStampIn 0.62s cubic-bezier(0.22, 1.38, 0.36, 1) both;
+  }
+  body:not(.motion-paused) .is-holo::after {
+    animation: holoSweep 3.4s ease-in-out infinite;
+  }
+  body:not(.motion-paused) .countdown-pop {
+    animation: countdownPop 0.52s cubic-bezier(0.18, 1.42, 0.32, 1) both;
+  }
+  body:not(.motion-paused) .mascot-cheer-bounce {
+    animation: cheerBounce 0.9s ease-in-out infinite;
+  }
+  body:not(.motion-paused) .mascot-wave-arm {
+    animation: waveArm 1.3s ease-in-out infinite;
+  }
+  body:not(.motion-paused) .mascot-tail-wag {
+    animation: tailWag 2.2s ease-in-out infinite;
+  }
+  body:not(.motion-paused) .read-aloud-btn.is-speaking {
+    animation: speakPulse 1.15s ease-in-out infinite;
   }
 }
 
@@ -1336,10 +2031,129 @@ dialog::backdrop {
   }
 }
 
-@media (max-width: 920px) {
+@keyframes stickerStampIn {
+  0% {
+    opacity: 0;
+    transform: scale(1.48) rotate(-13deg) translateY(-18px);
+    filter: drop-shadow(0 18px 18px rgba(24, 52, 74, 0.34));
+  }
+  58% {
+    opacity: 1;
+    transform: scale(0.92) rotate(3deg) translateY(2px);
+    filter: drop-shadow(0 2px 4px rgba(24, 52, 74, 0.14));
+  }
+  80% {
+    transform: scale(1.04) rotate(-1.5deg) translateY(-1px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg) translateY(0);
+    filter: none;
+  }
+}
+
+@keyframes holoSweep {
+  0% {
+    transform: translateX(-115%) rotate(8deg);
+  }
+  45%,
+  100% {
+    transform: translateX(135%) rotate(8deg);
+  }
+}
+
+@keyframes countdownPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.35) rotate(-12deg);
+  }
+  58% {
+    opacity: 1;
+    transform: scale(1.16) rotate(4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes cheerBounce {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  45% {
+    transform: translateY(-6px) scale(1.03);
+  }
+}
+
+@keyframes waveArm {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  35% {
+    transform: rotate(12deg);
+  }
+  70% {
+    transform: rotate(-8deg);
+  }
+}
+
+@keyframes tailWag {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(9deg);
+  }
+}
+
+@keyframes speakPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(26, 151, 191, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(26, 151, 191, 0);
+  }
+}
+
+/* ==========================================================================
+   ОДЗИВНОСТ (ТАБЛЕТИ И МОБИЛНИ)
+   ========================================================================== */
+@media (max-width: 1180px) {
+  .brand h1 {
+    font-size: 1rem;
+  }
+
+  .passport-slot-btn {
+    width: 36px;
+    height: 30px;
+  }
+
+  .passport-trigger-label {
+    display: none;
+  }
+}
+
+@media (max-width: 960px) {
   body {
     height: auto;
     overflow: auto;
+  }
+
+  .top-bar {
+    flex-wrap: wrap;
+    gap: 8px 10px;
+  }
+
+  .passport-hero {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    overflow-x: auto;
   }
 
   .workspace {
@@ -1353,11 +2167,85 @@ dialog::backdrop {
 
   .inspector-panel {
     border-left: none;
-    border-top: 2px solid var(--border-soft);
+    border-top: 2.5px solid var(--border-soft);
     overflow: visible;
   }
 
-  .regions-list {
-    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  .cert-emblems-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ==========================================================================
+   ПЕЧАТЕЊЕ НА КИРИЛИЧНАТА ДИПЛОМА (@media print)
+   ========================================================================== */
+@media print {
+  @page {
+    size: landscape;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body > :not(#passport-dialog) {
+    display: none !important;
+  }
+
+  #passport-dialog {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+  }
+
+  #passport-dialog::backdrop {
+    display: none !important;
+  }
+
+  #passport-dialog .dialog-header,
+  #passport-grand-banner,
+  #passport-grid,
+  .cert-controls {
+    display: none !important;
+  }
+
+  .passport-body,
+  .certificate-section {
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+  }
+
+  .certificate-sheet {
+    page-break-inside: avoid;
+    border-width: 6px !important;
+    padding: 14px !important;
+  }
+
+  .cert-inner-frame {
+    padding: 26px 30px !important;
+  }
+
+  .cert-title {
+    font-size: 1.8rem !important;
+  }
+
+  .cert-recipient {
+    font-size: 2.2rem !important;
   }
 }

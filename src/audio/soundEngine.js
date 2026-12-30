@@ -237,6 +237,139 @@ class SoundEngine {
     src.connect(filter).connect(gain).connect(ctx.destination);
     src.start();
   }
+
+  // Задоволителен звук на налепница што се одлепува и се лепи со печат!
+  playStamp() {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // 1. Краток мек шум за „одлепување“ на налепница
+    const peelLen = Math.floor(ctx.sampleRate * 0.048);
+    const peelBuf = ctx.createBuffer(1, peelLen, ctx.sampleRate);
+    const peelData = peelBuf.getChannelData(0);
+    for (let i = 0; i < peelLen; i++) {
+      const env = Math.sin((i / peelLen) * Math.PI);
+      peelData[i] = (Math.random() * 2 - 1) * env;
+    }
+    const peelSrc = ctx.createBufferSource();
+    peelSrc.buffer = peelBuf;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.setValueAtTime(1600, now);
+    hp.frequency.exponentialRampToValueAtTime(3400, now + 0.045);
+    const peelGain = ctx.createGain();
+    peelGain.gain.setValueAtTime(0.032, now);
+    peelSrc.connect(hp).connect(peelGain).connect(ctx.destination);
+    peelSrc.start(now);
+
+    // 2. Мек, длабок „тап-поп“ печат
+    const tStamp = now + 0.055;
+    const thump = ctx.createOscillator();
+    const thumpGain = ctx.createGain();
+    thump.type = 'sine';
+    thump.frequency.setValueAtTime(195, tStamp);
+    thump.frequency.exponentialRampToValueAtTime(64, tStamp + 0.11);
+    thumpGain.gain.setValueAtTime(0.14, tStamp);
+    thumpGain.gain.exponentialRampToValueAtTime(0.0001, tStamp + 0.13);
+    thump.connect(thumpGain).connect(ctx.destination);
+    thump.start(tStamp);
+    thump.stop(tStamp + 0.14);
+
+    // 3. Весел „поп“ клик и златен одблесок
+    const pop = ctx.createOscillator();
+    const popGain = ctx.createGain();
+    pop.type = 'triangle';
+    pop.frequency.setValueAtTime(420, tStamp);
+    pop.frequency.exponentialRampToValueAtTime(760, tStamp + 0.055);
+    popGain.gain.setValueAtTime(0.065, tStamp);
+    popGain.gain.exponentialRampToValueAtTime(0.0001, tStamp + 0.08);
+    pop.connect(popGain).connect(ctx.destination);
+    pop.start(tStamp);
+    pop.stop(tStamp + 0.09);
+
+    const ping = ctx.createOscillator();
+    const pingGain = ctx.createGain();
+    ping.type = 'sine';
+    ping.frequency.setValueAtTime(1046.5, tStamp + 0.055);
+    pingGain.gain.setValueAtTime(0.045, tStamp + 0.055);
+    pingGain.gain.exponentialRampToValueAtTime(0.0001, tStamp + 0.24);
+    ping.connect(pingGain).connect(ctx.destination);
+    ping.start(tStamp + 0.055);
+    ping.stop(tStamp + 0.26);
+  }
+
+  // Игрива маримба нота за одбројување 3 → 2 → 1
+  playCountdown(n = 3) {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const freqs = { 3: 392.0, 2: 440.0, 1: 523.25 };
+    const f = freqs[n] || 440.0;
+
+    // Основен маримба тон
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(f, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.095, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.26);
+
+    // Дрвен хармоник за вистински маримба карактер
+    const over = ctx.createOscillator();
+    const overGain = ctx.createGain();
+    over.type = 'triangle';
+    over.frequency.setValueAtTime(f * 2, now);
+    overGain.gain.setValueAtTime(0.032, now);
+    overGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+    over.connect(overGain).connect(ctx.destination);
+    over.start(now);
+    over.stop(now + 0.09);
+  }
+
+  // Радосен, светол акорд за „Почни!“
+  playGo() {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const chord = [523.25, 659.25, 783.99, 1046.5];
+    chord.forEach((freq, i) => {
+      const t = now + i * 0.025;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = i === 3 ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.068, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.4);
+    });
+  }
+
+  // Симпатичен „боинг“ скок кога Рисче потскокнува по картата!
+  playHop() {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(280, now);
+    osc.frequency.exponentialRampToValueAtTime(640, now + 0.11);
+    osc.frequency.exponentialRampToValueAtTime(520, now + 0.17);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.062, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.19);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.21);
+  }
 }
 
 export const sound = new SoundEngine();

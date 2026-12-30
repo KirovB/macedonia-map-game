@@ -1,5 +1,6 @@
 // Источен крај — „Воден лавиринт во Кочани“ (Детска анимирана SVG загатка)
-// Кумулативна ротација, јасни икони 🌊 и 🌾, копче Помош 💡 и прослава за секое наводнето поле.
+// Унифицирана балканска Toy-Diorama палета (#f5efe0, #1ca3d4, #3da84f, #f4b429),
+// адаптација 6–8 / 9–12 год., кумулативна ротација и копче Помош 💡.
 
 import { sound } from '../audio/soundEngine.js';
 
@@ -53,15 +54,15 @@ const BOARD_LAYOUT = [
 ];
 
 function canalSVG(type, wet) {
-  const stone = '#b8a98a';
-  const water = wet ? '#2bb5e0' : '#d9cfb8';
+  const stone = '#c7b595';
+  const water = wet ? '#1ca3d4' : '#e0d5be';
 
   if (type === 'source') {
     return `
       <svg viewBox="0 0 100 100" class="canal-svg" aria-hidden="true">
-        <rect x="2" y="2" width="96" height="96" rx="12" fill="#d7f3fc" stroke="#1c9cc2" stroke-width="3.5"/>
-        <path d="M50,50 L100,50 M50,50 L50,100" stroke="#2bb5e0" stroke-width="24" stroke-linecap="round"/>
-        <circle cx="50" cy="50" r="28" fill="#1c9cc2" stroke="#ffffff" stroke-width="3"/>
+        <rect x="2" y="2" width="96" height="96" rx="12" fill="#d9f2fc" stroke="#1ca3d4" stroke-width="3.5"/>
+        <path d="M50,50 L100,50 M50,50 L50,100" stroke="#1ca3d4" stroke-width="24" stroke-linecap="round"/>
+        <circle cx="50" cy="50" r="28" fill="#1ca3d4" stroke="#ffffff" stroke-width="3"/>
         <text x="50" y="61" text-anchor="middle" font-size="30">🌊</text>
       </svg>`;
   }
@@ -69,8 +70,8 @@ function canalSVG(type, wet) {
   if (type === 'terrace') {
     return `
       <svg viewBox="0 0 100 100" class="canal-svg" aria-hidden="true">
-        <rect x="2" y="2" width="96" height="96" rx="12" fill="${wet ? '#d8f5c4' : '#f2ebd9'}" stroke="${wet ? '#3ea84b' : '#c7b897'}" stroke-width="3.5"/>
-        <path d="M16,74 Q50,62 84,74 M16,84 Q50,74 84,84" fill="none" stroke="${wet ? '#3eb5db' : '#cfc3a7'}" stroke-width="5" stroke-linecap="round"/>
+        <rect x="2" y="2" width="96" height="96" rx="12" fill="${wet ? '#daf5c9' : '#f5efe0'}" stroke="${wet ? '#3da84f' : '#d2c2a2'}" stroke-width="3.5"/>
+        <path d="M16,74 Q50,62 84,74 M16,84 Q50,74 84,84" fill="none" stroke="${wet ? '#1ca3d4' : '#d4c6aa'}" stroke-width="5" stroke-linecap="round"/>
         <text x="50" y="54" text-anchor="middle" font-size="34">${wet ? '🌾' : '🌱'}</text>
         ${wet ? '<circle cx="82" cy="18" r="10" fill="#3da84f" stroke="#fff" stroke-width="2"/><text x="82" y="22" text-anchor="middle" fill="#fff" font-size="12">✓</text>' : ''}
       </svg>`;
@@ -83,23 +84,41 @@ function canalSVG(type, wet) {
 
   return `
     <svg viewBox="0 0 100 100" class="canal-svg" aria-hidden="true">
-      <rect x="2" y="2" width="96" height="96" rx="12" fill="${wet ? '#e5f7e0' : '#f7f2e6'}" stroke="${wet ? '#3ab8de' : '#d6c9ae'}" stroke-width="2.5"/>
+      <rect x="2" y="2" width="96" height="96" rx="12" fill="${wet ? '#e5f7df' : '#f5efe0'}" stroke="${wet ? '#1ca3d4' : '#d6c9ae'}" stroke-width="2.5"/>
       <path d="${d}" fill="none" stroke="${stone}" stroke-width="30" stroke-linecap="round"/>
       <path d="${d}" fill="none" stroke="${water}" stroke-width="20" stroke-linecap="round"/>
-      ${wet ? `<path d="${d}" fill="none" stroke="#d4f7ff" stroke-width="5" stroke-linecap="round" class="canal-water-flow"/>` : ''}
+      ${wet ? `<path d="${d}" fill="none" stroke="#d9f6ff" stroke-width="5" stroke-linecap="round" class="canal-water-flow"/>` : ''}
     </svg>`;
 }
 
-export function createEastRiceGame(container, { onHUD, onFinish }) {
+export function createEastRiceGame(container, { onHUD, onFinish, ageGroup = '6-8' }) {
+  const isHard = ageGroup === '9-12';
+  let hintsLeft = isHard ? 2 : Infinity;
+
   const wrap = document.createElement('div');
   wrap.className = 'svg-game-stage rice-stage';
 
   const topTools = document.createElement('div');
   topTools.className = 'puzzle-tools';
   topTools.innerHTML = `
-    <button type="button" class="btn-hint" id="rice-hint-btn">💡 Помош (намести 1 канал)</button>
+    <button type="button" class="btn-hint" id="rice-hint-btn"></button>
   `;
   wrap.appendChild(topTools);
+
+  const hintBtn = topTools.querySelector('#rice-hint-btn');
+  function updateHintBtn() {
+    if (!Number.isFinite(hintsLeft)) {
+      hintBtn.textContent = '💡 Помош (намести 1 канал)';
+      hintBtn.disabled = false;
+    } else if (hintsLeft > 0) {
+      hintBtn.textContent = `💡 Помош (${hintsLeft} преостанати)`;
+      hintBtn.disabled = false;
+    } else {
+      hintBtn.textContent = '💡 Помошта е искористена';
+      hintBtn.disabled = true;
+    }
+  }
+  updateHintBtn();
 
   const board = document.createElement('div');
   board.className = 'rice-board';
@@ -108,9 +127,14 @@ export function createEastRiceGame(container, { onHUD, onFinish }) {
   wrap.appendChild(board);
   container.appendChild(wrap);
 
-  const cells = BOARD_LAYOUT.map((c) => {
-    if (c.locked) return { ...c, rot: c.target, visualRot: c.target, wet: false };
-    const shift = (1 + Math.floor(Math.random() * 3)) * 90;
+  // За 6–8 год. првите 3 канала веќе ја водат водата за јасен и пријателски почеток!
+  const starterAligned = isHard ? new Set() : new Set([1, 5, 10]);
+  const cells = BOARD_LAYOUT.map((c, idx) => {
+    if (c.locked || starterAligned.has(idx)) {
+      return { ...c, rot: c.target, visualRot: c.target, wet: false };
+    }
+    const shift =
+      c.type === 'straight' ? 90 : (1 + Math.floor(Math.random() * 3)) * 90;
     const startRot = (c.target + shift) % 360;
     return { ...c, rot: startRot, visualRot: startRot, wet: false };
   });
@@ -120,6 +144,7 @@ export function createEastRiceGame(container, { onHUD, onFinish }) {
   let prevWatered = 0;
   let prevWetCount = 1;
   let finished = false;
+  let finishTimeout = null;
   const buttons = [];
 
   function simulateWater() {
@@ -200,9 +225,12 @@ export function createEastRiceGame(container, { onHUD, onFinish }) {
     if (watered === 3 && !finished) {
       finished = true;
       sound.playSuccess();
-      const score = Math.max(400, 1300 - moves * 18 - elapsed * 3);
-      const stars = moves <= 28 ? 3 : moves <= 42 ? 2 : 1;
-      setTimeout(() => {
+      const baseScore = isHard ? 1450 : 1300;
+      const score = Math.max(400, baseScore - moves * 18 - elapsed * 3);
+      const star3Moves = isHard ? 20 : 26;
+      const star2Moves = isHard ? 30 : 40;
+      const stars = moves <= star3Moves ? 3 : moves <= star2Moves ? 2 : 1;
+      finishTimeout = setTimeout(() => {
         onFinish({
           won: true,
           score,
@@ -231,9 +259,8 @@ export function createEastRiceGame(container, { onHUD, onFinish }) {
     buttons.push(btn);
   });
 
-  topTools.querySelector('#rice-hint-btn').addEventListener('click', () => {
-    if (finished) return;
-    // Најди прв ненаместен канал од главната патека
+  hintBtn.addEventListener('click', () => {
+    if (finished || hintsLeft <= 0) return;
     const idx = SOLUTION_INDICES.find((i) => {
       const c = cells[i];
       if (c.type === 'straight') return c.rot % 180 !== c.target % 180;
@@ -245,6 +272,8 @@ export function createEastRiceGame(container, { onHUD, onFinish }) {
     c.rot = c.target;
     c.visualRot += diff || 90;
     moves += 1;
+    if (Number.isFinite(hintsLeft)) hintsLeft -= 1;
+    updateHintBtn();
     sound.playHint();
     render('💡 Рисче сврте еден воден канал за тебе!', true);
   });
@@ -261,6 +290,7 @@ export function createEastRiceGame(container, { onHUD, onFinish }) {
   return {
     destroy() {
       clearInterval(timerId);
+      if (finishTimeout) clearTimeout(finishTimeout);
     },
   };
 }

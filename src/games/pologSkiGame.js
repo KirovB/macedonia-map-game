@@ -1,16 +1,27 @@
-// Полошки крај — „Спуст од Шар Планина“ (Весела 3D ски-игра за деца)
-// Пријателска брзина, широки порти, златен светлечки знак на следната порта и снежни искри!
+// Полошки крај — „Спуст од Шар Планина“ (Весела 3D диорама ски-игра за деца)
+// Унифицирана балканска Toy-Diorama палета, адаптација 6–8 / 9–12 год.,
+// светлечка следна порта со златна ѕвезда и снежни искри!
 
 import * as THREE from 'three';
 import { sound } from '../audio/soundEngine.js';
 
-export function createPologSkiGame(container, { onHUD, onFinish }) {
+export function createPologSkiGame(container, { onHUD, onFinish, ageGroup = '6-8' }) {
+  const isHard = ageGroup === '9-12';
+  const TOTAL_GATES = isHard ? 12 : 8;
+  const MIN_WIN_GATES = isHard ? 8 : 4;
+  const TOTAL_TIME = isHard ? 30 : 34;
+  const POLE_HALF = isHard ? 1.38 : 1.85;
+  const HIT_HALF = isHard ? 1.46 : 1.98;
+  const BASE_SPEED = isHard ? 10.2 : 7.3;
+  const SPEED_STEP = isHard ? 0.28 : 0.15;
+  const GATE_DELTA = isHard ? 4.9 : 3.4;
+
   const w = container.clientWidth || 720;
   const h = container.clientHeight || 440;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x98d6fa);
-  scene.fog = new THREE.FogExp2(0xd6effd, 0.018);
+  scene.background = new THREE.Color(0x9bd6f7);
+  scene.fog = new THREE.FogExp2(0xd8f1fd, 0.017);
 
   const camera = new THREE.PerspectiveCamera(52, w / h, 0.1, 100);
   camera.position.set(0, 4.4, 7.6);
@@ -23,34 +34,55 @@ export function createPologSkiGame(container, { onHUD, onFinish }) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   container.appendChild(renderer.domElement);
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8db8d9, 1.05));
-  const sun = new THREE.DirectionalLight(0xfff8e8, 2.0);
+  scene.add(new THREE.HemisphereLight(0xf6fcff, 0x8db8d9, 1.1));
+  const sun = new THREE.DirectionalLight(0xfff5dc, 2.15);
   sun.position.set(10, 15, 6);
   sun.castShadow = true;
   scene.add(sun);
 
   const slope = new THREE.Mesh(
-    new THREE.PlaneGeometry(38, 72),
-    new THREE.MeshStandardMaterial({ color: 0xf4f9fc, roughness: 0.68 })
+    new THREE.PlaneGeometry(38, 76),
+    new THREE.MeshStandardMaterial({ color: 0xf5f9fc, roughness: 0.65 })
   );
   slope.rotation.x = -Math.PI / 2;
   slope.receiveShadow = true;
   scene.add(slope);
 
-  // Весел скијач
+  // Далечни врвови на Шар Планина (Титов Врв) во Toy-Diorama стил
+  const peakMat = new THREE.MeshStandardMaterial({ color: 0x6c94b0, roughness: 0.85 });
+  const snowCapMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.65 });
+  [
+    [-11, 5.2, -38, 8.2, 10.5],
+    [0, 6.4, -42, 9.5, 13.0],
+    [12, 4.8, -37, 7.8, 9.6],
+  ].forEach(([px, py, pz, r, ph]) => {
+    const mountain = new THREE.Mesh(new THREE.ConeGeometry(r, ph, 7), peakMat);
+    mountain.position.set(px, py, pz);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.44, ph * 0.42, 7), snowCapMat);
+    cap.position.set(px, py + ph * 0.3, pz);
+    scene.add(mountain, cap);
+  });
+
+  // Весел скијач (тиркизна јакна #1ca3d4, златен шлем #f4b429, корални скии)
   const skier = new THREE.Group();
   const skiMat = new THREE.MeshStandardMaterial({ color: 0xe0523c, roughness: 0.35 });
   for (const sx of [-0.18, 0.18]) {
-    const ski = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 1.45), skiMat);
+    const ski = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 1.48), skiMat);
     ski.position.set(sx, 0.04, 0);
     skier.add(ski);
   }
   const torso = new THREE.Mesh(
     new THREE.CylinderGeometry(0.22, 0.28, 0.85, 10),
-    new THREE.MeshStandardMaterial({ color: 0x1e8eb3, roughness: 0.55 })
+    new THREE.MeshStandardMaterial({ color: 0x1ca3d4, roughness: 0.5 })
   );
   torso.position.y = 0.62;
   torso.castShadow = true;
+  const scarf = new THREE.Mesh(
+    new THREE.TorusGeometry(0.21, 0.06, 8, 16),
+    new THREE.MeshStandardMaterial({ color: 0xe0523c, roughness: 0.6 })
+  );
+  scarf.rotation.x = Math.PI / 2;
+  scarf.position.y = 1.02;
   const head = new THREE.Mesh(
     new THREE.SphereGeometry(0.2, 12, 12),
     new THREE.MeshStandardMaterial({ color: 0xf7dec7, roughness: 0.6 })
@@ -58,10 +90,10 @@ export function createPologSkiGame(container, { onHUD, onFinish }) {
   head.position.y = 1.2;
   const helmet = new THREE.Mesh(
     new THREE.SphereGeometry(0.23, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.58),
-    new THREE.MeshStandardMaterial({ color: 0xf4b429, roughness: 0.3 })
+    new THREE.MeshStandardMaterial({ color: 0xf4b429, roughness: 0.28 })
   );
   helmet.position.y = 1.24;
-  skier.add(torso, head, helmet);
+  skier.add(torso, scarf, head, helmet);
   skier.position.set(0, 0, 2.5);
   scene.add(skier);
 
@@ -78,59 +110,73 @@ export function createPologSkiGame(container, { onHUD, onFinish }) {
   scene.add(
     new THREE.Points(
       snowGeo,
-      new THREE.PointsMaterial({ color: 0xffffff, size: 0.16, transparent: true, opacity: 0.88 })
+      new THREE.PointsMaterial({ color: 0xffffff, size: 0.16, transparent: true, opacity: 0.9 })
     )
   );
 
   const gates = [];
   const trees = [];
   const sparkles = [];
-  const pineMat = new THREE.MeshStandardMaterial({ color: 0x2d7d47, roughness: 0.82 });
-  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x734d2c, roughness: 0.88 });
+  const pineMat = new THREE.MeshStandardMaterial({ color: 0x3da84f, roughness: 0.82 });
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x7a4e29, roughness: 0.88 });
+  const starGeo = new THREE.OctahedronGeometry(0.26, 0);
   let lastGateX = 0;
 
   function spawnGate(zPos, isRed) {
     const g = new THREE.Group();
-    // Ограничена разлика меѓу последователни порти за децата секогаш да стигнат!
-    const delta = (Math.random() - 0.5) * 4.4;
-    const x = Math.max(-3.2, Math.min(3.2, lastGateX + delta));
+    const delta = (Math.random() - 0.5) * GATE_DELTA;
+    const x = Math.max(-3.1, Math.min(3.1, lastGateX + delta));
     lastGateX = x;
 
     const poleMat = new THREE.MeshStandardMaterial({
-      color: isRed ? 0xe0523c : 0x1e8eb3,
+      color: isRed ? 0xe0523c : 0x1ca3d4,
       roughness: 0.35,
     });
-    for (const dx of [-1.55, 1.55]) {
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 1.85, 8), poleMat);
-      pole.position.set(dx, 0.92, 0);
+    for (const dx of [-POLE_HALF, POLE_HALF]) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.9, 8), poleMat);
+      pole.position.set(dx, 0.95, 0);
       pole.castShadow = true;
       g.add(pole);
     }
     const bannerMat = new THREE.MeshStandardMaterial({
-      color: isRed ? 0xe0523c : 0x1e8eb3,
+      color: isRed ? 0xe0523c : 0x1ca3d4,
       emissive: 0x000000,
       emissiveIntensity: 0,
-      roughness: 0.4,
+      roughness: 0.38,
     });
-    const flag = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.32, 0.07), bannerMat);
-    flag.position.set(0, 1.72, 0);
+    const flag = new THREE.Mesh(new THREE.BoxGeometry(POLE_HALF * 2, 0.34, 0.08), bannerMat);
+    flag.position.set(0, 1.76, 0);
     g.add(flag);
+
+    // Златна ѕвезда што се врти над следната активна порта!
+    const beacon = new THREE.Mesh(
+      starGeo,
+      new THREE.MeshBasicMaterial({ color: 0xf4b429 })
+    );
+    beacon.position.set(0, 2.38, 0);
+    beacon.visible = false;
+    g.add(beacon);
+
     g.position.set(x, 0, zPos);
-    g.userData = { passed: false, bannerMat };
+    g.userData = { passed: false, bannerMat, beacon };
     scene.add(g);
     gates.push(g);
   }
 
   function spawnTree(zPos) {
     const side = Math.random() < 0.5 ? -1 : 1;
-    const x = side * (5.2 + Math.random() * 6.0);
+    const x = side * (5.2 + Math.random() * 5.8);
     const tree = new THREE.Group();
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.8, 6), trunkMat);
     trunk.position.y = 0.4;
-    const crown = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.5, 7), pineMat);
-    crown.position.y = 1.9;
-    crown.castShadow = true;
-    tree.add(trunk, crown);
+    const crownLow = new THREE.Mesh(new THREE.ConeGeometry(0.95, 1.7, 7), pineMat);
+    crownLow.position.y = 1.45;
+    crownLow.castShadow = true;
+    const crownTop = new THREE.Mesh(new THREE.ConeGeometry(0.65, 1.25, 7), pineMat);
+    crownTop.position.y = 2.4;
+    const tipSnow = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.5, 7), snowCapMat);
+    tipSnow.position.y = 2.82;
+    tree.add(trunk, crownLow, crownTop, tipSnow);
     tree.position.set(x, 0, zPos);
     scene.add(tree);
     trees.push(tree);
@@ -141,7 +187,11 @@ export function createPologSkiGame(container, { onHUD, onFinish }) {
     for (let i = 0; i < 10; i++) {
       const m = new THREE.Mesh(
         geo,
-        new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xffd23f : 0x45d66b, transparent: true, opacity: 0.95 })
+        new THREE.MeshBasicMaterial({
+          color: i % 2 === 0 ? 0xf4b429 : 0x3da84f,
+          transparent: true,
+          opacity: 0.95,
+        })
       );
       m.position.set(x + (Math.random() - 0.5) * 1.4, 1.0, z);
       m.userData = { vx: (Math.random() - 0.5) * 3.2, vy: 1.5 + Math.random() * 1.8, life: 0.65 };
@@ -158,10 +208,10 @@ export function createPologSkiGame(container, { onHUD, onFinish }) {
   const keys = { left: false, right: false };
   let score = 0;
   let passedGates = 0;
-  const TOTAL_GATES = 10;
   let spawnedGates = 5;
   let finished = false;
-  let timeLeft = 32;
+  let timeLeft = TOTAL_TIME;
+  let elapsed = 0;
 
   function updateHUD(status, important = false) {
     onHUD({
@@ -176,7 +226,8 @@ export function createPologSkiGame(container, { onHUD, onFinish }) {
   function finishGame(won, summary) {
     if (finished) return;
     finished = true;
-    const stars = won ? (passedGates >= 10 ? 3 : passedGates >= 7 ? 2 : 1) : 0;
+    const star2 = isHard ? 10 : 6;
+    const stars = won ? (passedGates >= TOTAL_GATES ? 3 : passedGates >= star2 ? 2 : 1) : 0;
     if (won) sound.playSuccess();
     else sound.playError();
     onFinish({ won, score, stars, summary });
@@ -209,7 +260,7 @@ export function createPologSkiGame(container, { onHUD, onFinish }) {
   renderer.domElement.addEventListener('pointerdown', onPointerMove);
   window.addEventListener('resize', onResize);
 
-  updateHUD('Помини низ светлечката порта пред тебе! ⛷️');
+  updateHUD(`Помини низ светлечката порта со златна ѕвезда! (Цел: ${TOTAL_GATES}) ⛷️`);
 
   const clock = new THREE.Clock();
   let rafId = null;
@@ -217,6 +268,7 @@ export function createPologSkiGame(container, { onHUD, onFinish }) {
   function animate() {
     rafId = requestAnimationFrame(animate);
     const dt = Math.min(0.05, clock.getDelta());
+    elapsed += dt;
 
     const sp = snowGeo.attributes.position.array;
     for (let i = 0; i < snowCount; i++) {
@@ -230,32 +282,33 @@ export function createPologSkiGame(container, { onHUD, onFinish }) {
     if (!finished) {
       timeLeft -= dt;
       if (timeLeft <= 0) {
-        const won = passedGates >= 5;
+        timeLeft = 0;
+        const won = passedGates >= MIN_WIN_GATES;
         finishGame(
           won,
           won
             ? `Весело скијање на Шар Планина! Помина ${passedGates} порти со ${score} поени!`
-            : `Помина ${passedGates} порти — пробај уште еднаш да фатиш барем 5!`
+            : `Помина ${passedGates} порти — пробај уште еднаш да фатиш барем ${MIN_WIN_GATES}!`
         );
       }
 
-      if (keys.left) targetX = Math.max(-4.3, targetX - 8.2 * dt);
-      if (keys.right) targetX = Math.min(4.3, targetX + 8.2 * dt);
+      const steer = isHard ? 9.4 : 8.2;
+      if (keys.left) targetX = Math.max(-4.3, targetX - steer * dt);
+      if (keys.right) targetX = Math.min(4.3, targetX + steer * dt);
 
       const prevX = skierX;
-      skierX += (targetX - skierX) * Math.min(1, dt * 8.5);
+      skierX += (targetX - skierX) * Math.min(1, dt * 8.8);
       skier.position.x = skierX;
       skier.rotation.z = -(skierX - prevX) * 2.6;
       skier.rotation.y = -(skierX - prevX) * 1.2;
 
-      const speed = 8.8 + passedGates * 0.22;
+      const speed = BASE_SPEED + passedGates * SPEED_STEP;
 
       for (const t of trees) {
         t.position.z += speed * dt;
         if (t.position.z > 8) t.position.z = -46;
       }
 
-      // Најди ја најблиската следна порта и истакни ја со златен сјај!
       let nextGate = null;
       let bestZ = -999;
       for (const g of gates) {
@@ -271,20 +324,26 @@ export function createPologSkiGame(container, { onHUD, onFinish }) {
 
         if (!g.userData.passed) {
           if (g === nextGate) {
-            g.userData.bannerMat.emissive.setHex(0xffc933);
+            g.userData.bannerMat.emissive.setHex(0xf4b429);
             g.userData.bannerMat.emissiveIntensity = 0.55;
+            g.userData.beacon.visible = true;
+            g.userData.beacon.rotation.y = elapsed * 3.5;
+            g.userData.beacon.position.y = 2.4 + Math.sin(elapsed * 5) * 0.14;
           } else {
             g.userData.bannerMat.emissiveIntensity = 0;
+            g.userData.beacon.visible = false;
           }
+        } else {
+          g.userData.beacon.visible = false;
         }
 
         if (!g.userData.passed && g.position.z >= skier.position.z - 0.35) {
           g.userData.passed = true;
-          if (Math.abs(g.position.x - skierX) < 1.65) {
+          if (Math.abs(g.position.x - skierX) < HIT_HALF) {
             passedGates += 1;
-            score += 100;
-            g.userData.bannerMat.color.setHex(0x35c962);
-            g.userData.bannerMat.emissive.setHex(0x28a84e);
+            score += isHard ? 120 : 100;
+            g.userData.bannerMat.color.setHex(0x3da84f);
+            g.userData.bannerMat.emissive.setHex(0x28993d);
             g.userData.bannerMat.emissiveIntensity = 0.6;
             sound.playCombo(passedGates % 6);
             spawnGateSparkles(g.position.x, g.position.z);

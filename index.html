@@ -11,12 +11,13 @@
   />
   <meta
     name="description"
-    content="Сончева интерактивна 3D и анимирана SVG карта на Македонија за деца со 8 забавни регионални игри, водичот Рисче и пасош со налепници."
+    content="Сончева интерактивна 3D и анимирана SVG карта на Македонија за деца со 8 забавни регионални игри, водичот Рисче, гласовно читање и пасош со налепници."
   />
 </head>
 <body>
   <a href="#main-content" class="skip-link visually-hidden">Прескокни до картата</a>
 
+  <!-- Една чиста сончева горна лента: Лого + 8-слот Пасош + 3D/2D + Родителско мени -->
   <header class="top-bar">
     <div class="brand">
       <svg class="brand-emblem" viewBox="0 0 40 40" role="img" aria-label="Сонце на Македонија">
@@ -33,32 +34,98 @@
         </g>
         <circle cx="20" cy="20" r="6.5" fill="#f4b429" />
       </svg>
-      <div>
-        <h1>Авантура низ Македонија!</h1>
-        <p class="brand-sub">Истражи ги 8-те краишта и освој ги сите налепници!</p>
-      </div>
+      <h1>Авантура низ Македонија!</h1>
     </div>
 
-    <div class="toolbar" role="toolbar" aria-label="Контроли на картата">
-      <div class="segmented" role="group" aria-label="Избор на карта">
-        <button type="button" id="mode-3d-btn" class="seg-btn is-active" aria-pressed="true">
-          🏔️ 3D Карта
-        </button>
-        <button type="button" id="mode-svg-btn" class="seg-btn" aria-pressed="false">
-          🗺️ Рамна карта
-        </button>
-      </div>
-
-      <button type="button" id="light-cycle-btn" class="tool-btn">☀️ Сончево</button>
-      <button type="button" id="sound-toggle-btn" class="tool-btn" aria-pressed="true">🔊 Звук</button>
-      <button type="button" id="motion-toggle-btn" class="tool-btn">Паузирај движење</button>
-    </div>
-
-    <div class="progress-summary">
-      <button type="button" id="passport-open-btn" class="passport-btn">
-        📒 Пасош: <strong id="completed-count">0 / 8</strong>
+    <!-- Херојска 8-слот лента за Пасошот со налепници -->
+    <div id="passport-strip" class="passport-hero" role="region" aria-label="Пасош со 8 налепници">
+      <button type="button" id="passport-open-btn" class="passport-trigger">
+        <span class="icon-slot" data-icon="passport"></span>
+        <span class="passport-trigger-label">Пасош</span>
+        <strong id="completed-count" class="passport-count">0/8</strong>
       </button>
-      <span id="total-stars" class="stars-pill" aria-label="Вкупно освоени ѕвезди">★ 0 / 24</span>
+
+      <div id="header-passport-slots" class="passport-slots" role="group" aria-label="8 слотови за налепници"></div>
+
+      <span id="total-stars" class="stars-pill" aria-label="Вкупно освоени ѕвезди">
+        <span class="icon-slot" data-icon="star"></span>
+        <span id="total-stars-num">0/24</span>
+      </span>
+    </div>
+
+    <!-- Компактни алатки: 3D/2D + Родителски поставки -->
+    <div class="header-actions" role="toolbar" aria-label="Контроли на картата">
+      <div class="segmented" role="group" aria-label="Избор на карта">
+        <button type="button" id="mode-3d-btn" class="seg-btn is-active" aria-pressed="true" aria-label="3D Карта" title="3D Карта">
+          <span class="icon-slot" data-icon="map3d"></span>
+          <span class="seg-label">3D</span>
+        </button>
+        <button type="button" id="mode-svg-btn" class="seg-btn" aria-pressed="false" aria-label="2D Рамна карта" title="2D Рамна карта">
+          <span class="icon-slot" data-icon="map2d"></span>
+          <span class="seg-label">2D</span>
+        </button>
+      </div>
+
+      <button
+        type="button"
+        id="parent-settings-btn"
+        class="settings-btn"
+        popovertarget="parent-settings-menu"
+        aria-label="Поставки за родители"
+        title="Поставки за родители"
+      >
+        <span class="icon-slot" data-icon="settings"></span>
+      </button>
+
+      <!-- Нативен Popover за родителски поставки (возраст, светло, звук, движење) -->
+      <div id="parent-settings-menu" popover="auto" class="parent-popover" aria-label="Поставки за родители">
+        <div class="popover-header">
+          <span class="icon-slot" data-icon="settings"></span>
+          <h2>Поставки за родители</h2>
+        </div>
+
+        <div class="popover-section">
+          <span class="popover-label">Возраст и тежина</span>
+          <div class="popover-choice-row" role="group" aria-label="Избор на возраст">
+            <button type="button" class="choice-btn is-active" data-age-choice="6-8" aria-pressed="true">
+              6–8 год. <small>Полесно</small>
+            </button>
+            <button type="button" class="choice-btn" data-age-choice="9-12" aria-pressed="false">
+              9–12 год. <small>Предизвик</small>
+            </button>
+          </div>
+        </div>
+
+        <div id="parent-light-section" class="popover-section">
+          <span class="popover-label">Осветлување на картата</span>
+          <div class="popover-light-row" role="group" aria-label="Време од денот">
+            <button type="button" class="light-btn is-active" data-light-mode="noon" aria-pressed="true">
+              <span class="icon-slot" data-icon="sun"></span>
+              <span>Сончево</span>
+            </button>
+            <button type="button" class="light-btn" data-light-mode="morning" aria-pressed="false">
+              <span class="icon-slot" data-icon="morning"></span>
+              <span>Утро</span>
+            </button>
+            <button type="button" class="light-btn" data-light-mode="sunset" aria-pressed="false">
+              <span class="icon-slot" data-icon="sunset"></span>
+              <span>Зајдисонце</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="popover-section popover-toggles">
+          <button type="button" id="sound-toggle-btn" class="popover-action-btn" aria-pressed="true">
+            <span id="sound-toggle-icon" class="icon-slot" data-icon="soundOn"></span>
+            <span id="sound-toggle-label">Звук: Вклучен</span>
+          </button>
+
+          <button type="button" id="motion-toggle-btn" class="popover-action-btn">
+            <span class="icon-slot" data-icon="sparkle"></span>
+            <span id="motion-toggle-label">Паузирај движење</span>
+          </button>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -73,31 +140,42 @@
       ></svg>
       <div id="map-svg-atlas" class="map-layer" hidden></div>
 
-      <!-- Пријателска маскота водич: Балканско Рисче -->
-      <div id="mascot-guide" class="mascot-guide" role="region" aria-label="Водич Рисче">
-        <div id="mascot-avatar" class="mascot-avatar"></div>
-        <div class="mascot-bubble">
-          <div class="mascot-bubble-top">
-            <strong class="mascot-name">Рисче вели:</strong>
-            <button type="button" id="mascot-dismiss-btn" class="mascot-min-btn" aria-label="Сокриј или покажи го Рисче">−</button>
-          </div>
-          <p id="mascot-text">Здраво, истражувачу! Допри на кој било град на картата за да тргнеме во забавна игра!</p>
-        </div>
-      </div>
-
       <!-- Големи копчиња за зум и почетна позиција (пријателски за допир) -->
       <div id="map-zoom-controls" class="map-zoom-controls" role="group" aria-label="Зум на картата">
-        <button type="button" id="zoom-in-btn" class="zoom-btn" aria-label="Приближи карта">+</button>
-        <button type="button" id="zoom-out-btn" class="zoom-btn" aria-label="Оддалечи карта">−</button>
-        <button type="button" id="reset-camera-btn" class="zoom-btn" aria-label="Цела карта">🏠</button>
+        <button type="button" id="zoom-in-btn" class="zoom-btn" aria-label="Приближи карта" title="Приближи карта">
+          <span class="icon-slot" data-icon="plus"></span>
+        </button>
+        <button type="button" id="zoom-out-btn" class="zoom-btn" aria-label="Оддалечи карта" title="Оддалечи карта">
+          <span class="icon-slot" data-icon="minus"></span>
+        </button>
+        <button type="button" id="reset-camera-btn" class="zoom-btn" aria-label="Цела карта" title="Цела карта">
+          <span class="icon-slot" data-icon="home"></span>
+        </button>
       </div>
 
       <div class="map-hint" aria-hidden="true">
-        Врти ја картата со прст или глувче · Допри град за игра!
+        Врти ја картата · Допри град за игра!
       </div>
     </section>
 
-    <aside class="inspector-panel" aria-label="Информации за избраниот крај и игри">
+    <!-- Чист, детски панел: Рисче горе (никогаш не покрива пинови!) + Картичка за крај + Брзи чипови -->
+    <aside class="inspector-panel" aria-label="Водич Рисче и избрана игра">
+      <!-- Целосна фигура на Рисче со порака и не-блокирачки избор на возраст -->
+      <section id="mascot-guide" class="mascot-card" aria-label="Водич Рисче">
+        <div id="mascot-avatar" class="mascot-avatar"></div>
+        <div class="mascot-speech">
+          <div class="mascot-speech-head">
+            <strong class="mascot-name">Рисче</strong>
+            <div id="quick-age-bar" class="quick-age-bar" role="group" aria-label="Возраст на играчот">
+              <button type="button" class="age-chip is-active" data-age-choice="6-8" aria-pressed="true">6–8 год.</button>
+              <button type="button" class="age-chip" data-age-choice="9-12" aria-pressed="false">9–12 год.</button>
+            </div>
+          </div>
+          <p id="mascot-text">Здраво, истражувачу! Допри град на картата и ајде да играме!</p>
+        </div>
+      </section>
+
+      <!-- Картичка за избраниот крај: Слика + 1 реченица + Слушни + Огромно Играј! -->
       <div id="region-detail-card" class="detail-card">
         <div class="detail-header">
           <div id="detail-emblem" class="detail-emblem"></div>
@@ -107,40 +185,35 @@
           </div>
         </div>
 
-        <p id="detail-description" class="detail-desc"></p>
-
-        <dl class="detail-meta">
-          <div>
-            <dt>Највисока планина</dt>
-            <dd id="detail-elev">—</dd>
-          </div>
-          <div>
-            <dt>Што да видиш?</dt>
-            <dd id="detail-landmark">—</dd>
-          </div>
-        </dl>
+        <div class="detail-fact-row">
+          <p id="detail-fact-line" class="detail-fact-line"></p>
+          <button type="button" id="read-aloud-btn" class="read-aloud-btn" aria-label="Слушни за овој крај">
+            <span class="icon-slot" data-icon="speaker"></span>
+            <span id="read-aloud-label">Слушни</span>
+          </button>
+        </div>
 
         <div class="game-preview-box">
           <div class="game-preview-top">
             <span id="detail-game-badge" class="game-badge">Игра</span>
-            <span id="detail-stars" class="detail-stars">☆☆☆</span>
+            <span id="detail-stars" class="detail-stars" aria-label="0 од 3 ѕвезди"></span>
           </div>
-          <h3 id="detail-game-title"></h3>
-          <p id="detail-game-desc"></p>
+          <h3 id="detail-game-title">Градител на Камениот Мост</h3>
           <button type="button" id="play-region-btn" class="btn-primary btn-play">
-            🎮 Играј сега!
+            <span id="play-btn-icon" class="icon-slot" data-icon="play"></span>
+            <span id="play-btn-label">Играј!</span>
           </button>
         </div>
       </div>
 
-      <nav class="regions-nav" aria-label="Сите 8 краишта на Македонија">
-        <h2 class="nav-heading">Избери крај на картата</h2>
-        <ul id="regions-list" class="regions-list"></ul>
+      <!-- Суптилна хоризонтална лента за брз скок меѓу 8-те краишта -->
+      <nav class="regions-pills-nav" aria-label="Брз избор на крај">
+        <div id="regions-pills" class="regions-pills"></div>
       </nav>
     </aside>
   </main>
 
-  <!-- Нативен пристапен дијалог за сите 8 регионални игри -->
+  <!-- Нативен пристапен дијалог за сите 8 регионални игри (точен ID договор со GameManager.js) -->
   <dialog id="game-dialog" class="game-dialog" closedby="any" aria-labelledby="game-dialog-title">
     <div class="dialog-shell">
       <header class="dialog-header">
@@ -150,7 +223,10 @@
           <p id="game-dialog-subtitle" class="dialog-sub"></p>
         </div>
         <form method="dialog">
-          <button type="submit" class="btn-close" aria-label="Затвори игра">Затвори ✕</button>
+          <button type="submit" class="btn-close" aria-label="Затвори игра">
+            <span>Затвори</span>
+            <span class="icon-slot" data-icon="close"></span>
+          </button>
         </form>
       </header>
 
@@ -165,31 +241,47 @@
       <div class="game-stage-wrap">
         <div id="game-stage" class="game-stage"></div>
 
-        <!-- Почетен прекривач „Почни! ▶“ за временските игри -->
+        <!-- Почетен прекривач со Рисче и „Почни игра!“ -->
         <div id="game-start-overlay" class="start-overlay" hidden>
           <div class="start-card">
-            <div id="start-overlay-emblem" class="start-emblem"></div>
+            <div class="start-visuals">
+              <div id="start-overlay-mascot" class="overlay-mascot"></div>
+              <div id="start-overlay-emblem" class="start-emblem"></div>
+            </div>
             <h2 id="start-overlay-title">Подготви се!</h2>
             <p id="start-overlay-desc"></p>
             <button type="button" id="game-start-btn" class="btn-primary btn-start-big">
-              ▶ Почни игра!
+              <span class="icon-slot" data-icon="play"></span>
+              <span>Почни игра!</span>
             </button>
           </div>
         </div>
 
-        <!-- Прекривач за резултат, конфети, налепница и забавен факт -->
+        <!-- 3-2-1 Одбројување пред старт -->
+        <div id="game-countdown-overlay" class="countdown-overlay" hidden aria-live="assertive">
+          <div id="countdown-number" class="countdown-number">3</div>
+        </div>
+
+        <!-- Прекривач за резултат, Рисче, конфети, налепница со печат и забавен факт -->
         <div id="game-result-overlay" class="result-overlay" hidden>
           <div id="result-confetti" class="confetti-layer" aria-hidden="true"></div>
           <div class="result-card">
-            <h2 id="result-title">Браво, истражувачу! 🎉</h2>
+            <div id="result-mascot" class="overlay-mascot result-mascot"></div>
+            <h2 id="result-title">Браво, истражувачу!</h2>
             <p id="result-stars" class="result-stars"></p>
             <div id="result-sticker-box" class="unlocked-sticker" hidden></div>
             <p id="result-summary" class="result-summary"></p>
             <p id="result-fact" class="result-fact"></p>
             <div class="result-actions">
-              <button type="button" id="game-replay-btn" class="btn-primary">🔄 Играј пак</button>
+              <button type="button" id="game-replay-btn" class="btn-primary">
+                <span class="icon-slot" data-icon="replay"></span>
+                <span>Играј пак</span>
+              </button>
               <form method="dialog">
-                <button type="submit" class="btn-secondary">🗺️ Назад на картата</button>
+                <button type="submit" class="btn-secondary">
+                  <span class="icon-slot" data-icon="map2d"></span>
+                  <span>Назад на картата</span>
+                </button>
               </form>
             </div>
           </div>
@@ -203,24 +295,83 @@
     </div>
   </dialog>
 
-  <!-- Нативен дијалог „Пасош со налепници“ -->
+  <!-- Нативен дијалог „Пасош со налепници“ + Диплома за печатење на кирилица -->
   <dialog id="passport-dialog" class="passport-dialog" closedby="any" aria-labelledby="passport-title">
     <div class="dialog-shell">
       <header class="dialog-header">
         <div>
           <span class="game-badge">Колекција</span>
-          <h1 id="passport-title">Пасош со налепници 📒</h1>
-          <p class="dialog-sub">Освој ги сите 8 краишта за да станеш Голем Истражувач на Македонија!</p>
+          <h1 id="passport-title">
+            <span class="icon-slot" data-icon="passport"></span>
+            Пасош со налепници
+          </h1>
+          <p class="dialog-sub">Освој ги сите 8 краишта за да добиеш Диплома за Голем Истражувач!</p>
         </div>
         <form method="dialog">
-          <button type="submit" class="btn-close" aria-label="Затвори пасош">Затвори ✕</button>
+          <button type="submit" class="btn-close" aria-label="Затвори пасош">
+            <span>Затвори</span>
+            <span class="icon-slot" data-icon="close"></span>
+          </button>
         </form>
       </header>
 
       <div class="passport-body">
         <div id="passport-grand-banner" class="grand-banner" hidden>
-          🏆 <strong>ЧЕСТИТКИ! Ти си Голем Истражувач на Македонија!</strong> Ги собра сите 8 налепници!
+          <span class="icon-slot" data-icon="sparkle"></span>
+          <strong>ЧЕСТИТКИ! Ти си Голем Истражувач на Македонија!</strong> Ги собра сите 8 налепници!
         </div>
+
+        <!-- Отклучена Диплома за печатење со име на кирилица (видлива по освоени 8/8 краишта) -->
+        <section id="passport-certificate" class="certificate-section" hidden aria-label="Диплома за печатење">
+          <div class="cert-controls">
+            <label for="cert-name-input" class="cert-label">Твоето име на дипломата:</label>
+            <div class="cert-input-row">
+              <input
+                type="text"
+                id="cert-name-input"
+                class="cert-name-input"
+                maxlength="36"
+                placeholder="Напиши го твоето име (пр. Марко)"
+                autocomplete="given-name"
+              />
+              <button type="button" id="cert-print-btn" class="btn-primary cert-print-btn">
+                <span class="icon-slot" data-icon="print"></span>
+                <span>Печати диплома</span>
+              </button>
+            </div>
+          </div>
+
+          <article id="cert-sheet" class="certificate-sheet" aria-label="Преглед на дипломата">
+            <div class="cert-inner-frame">
+              <div class="cert-top-row">
+                <svg class="cert-sun" viewBox="0 0 40 40" aria-hidden="true">
+                  <circle cx="20" cy="20" r="17" fill="#fff6de" stroke="#e89b10" stroke-width="2.5" />
+                  <circle cx="20" cy="20" r="7" fill="#f4b429" />
+                </svg>
+                <div class="cert-heading-block">
+                  <p class="cert-kicker">АВАНТУРА НИЗ МАКЕДОНИЈА</p>
+                  <h2 class="cert-title">ДИПЛОМА ЗА ГОЛЕМ ИСТРАЖУВАЧ</h2>
+                </div>
+                <div id="cert-mascot" class="cert-mascot"></div>
+              </div>
+
+              <p class="cert-lead">Оваа диплома свечено му се доделува на</p>
+              <p id="cert-name-preview" class="cert-recipient">Млад Истражувач</p>
+              <p class="cert-body">
+                за успешно истражување на сите 8 краишта на Македонија и освоени сите 8 пасошки налепници!
+              </p>
+
+              <div id="cert-emblems-row" class="cert-emblems-row"></div>
+
+              <div class="cert-footer-row">
+                <span id="cert-stars-preview" class="cert-meta-pill">24 / 24 ѕвезди</span>
+                <span class="cert-signature">Потпис: Водичот Рисче</span>
+                <span id="cert-date-preview" class="cert-meta-pill"></span>
+              </div>
+            </div>
+          </article>
+        </section>
+
         <div id="passport-grid" class="passport-grid"></div>
       </div>
     </div>

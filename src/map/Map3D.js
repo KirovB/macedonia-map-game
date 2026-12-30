@@ -1,6 +1,6 @@
-// Сончева фотореалистична 3D релјефна карта на Македонија во Three.js
-// Прилагодена за деца: светло небо, живи природни бои, тиркизни езера,
-// меки бели облаци, 3D знаменитости и лесно управување со прст или глувче.
+// Сончева 3D „Играчка-Диорама“ релјефна карта на Македонија во Three.js
+// 8 шарени кралства со дебели 3D граници, слоевити „торта“ рабови, вдлабнати езера,
+// високи бели облаци, 3D знаменитости со знаменца, и разиграно 3D Рисче кое скока од крај во крај!
 
 import * as THREE from 'three';
 import {
@@ -12,9 +12,24 @@ import {
   lonLatToWorld,
   pointInPolygon,
 } from '../data/regions.js';
-import { getElevation, getHypsometricColor, fbm } from './terrainHeight.js';
+import {
+  getElevation,
+  getHypsometricColor,
+  getLakeWaterElevation,
+  fbm,
+} from './terrainHeight.js';
 
-// Светла микро-текстура (220..255) за природна карпа/шума БЕЗ затемнување на боите
+const ELEV_SCALE = 1.06;
+const SKIRT_BOTTOM = -0.08;
+const DEFAULT_CAM_RADIUS = 15.5;
+const DEFAULT_CAM_PHI = 0.82;
+
+// Three.js BufferAttribute vertex colors се во линеарен простор; конвертираме sRGB -> Linear за живи, не-избледени бои!
+function srgbToLinear(c) {
+  return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+}
+
+// Светла микро-текстура (230..255) за топла дрвена/глинена диорама без затемнување на боите
 function createTerrainDetailTexture() {
   const size = 256;
   const canvas = document.createElement('canvas');
@@ -24,10 +39,10 @@ function createTerrainDetailTexture() {
   const img = ctx.createImageData(size, size);
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      const n = fbm(x * 0.09, y * 0.09, 4);
-      const fine = fbm(x * 0.35, y * 0.35, 2);
-      const v = Math.floor(236 + (n - 0.5) * 30 + (fine - 0.5) * 14);
-      const clamped = Math.max(218, Math.min(255, v));
+      const n = fbm(x * 0.08, y * 0.08, 4);
+      const fine = fbm(x * 0.32, y * 0.32, 2);
+      const v = Math.floor(242 + (n - 0.5) * 20 + (fine - 0.5) * 10);
+      const clamped = Math.max(228, Math.min(255, v));
       const idx = (y * size + x) * 4;
       img.data[idx] = clamped;
       img.data[idx + 1] = clamped;
@@ -39,7 +54,41 @@ function createTerrainDetailTexture() {
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(9, 7);
+  tex.repeat.set(8, 6);
+  return tex;
+}
+
+// Мазна, топла крем-брезова текстура за дрвената чинија-диорама (БЕЗ координатна мрежа!)
+function createWoodPlatterTexture() {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+
+  // Сончева крем-брезова основа со мек радијален сјај
+  const grad = ctx.createRadialGradient(size * 0.48, size * 0.46, 20, size * 0.5, size * 0.5, size * 0.52);
+  grad.addColorStop(0, '#fbf3e0');
+  grad.addColorStop(0.68, '#f4e6c8');
+  grad.addColorStop(1, '#e8d4ad');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+
+  // Суптилни природни влакна на светло брезово дрво
+  ctx.lineWidth = 1.4;
+  for (let y = 0; y < size; y += 5) {
+    ctx.strokeStyle = y % 15 === 0 ? 'rgba(186, 152, 102, 0.09)' : 'rgba(204, 174, 126, 0.055)';
+    ctx.beginPath();
+    for (let x = 0; x <= size; x += 24) {
+      const wave = Math.sin(x * 0.015 + y * 0.03) * 3.5 + Math.cos(x * 0.008 - y * 0.02) * 2.2;
+      if (x === 0) ctx.moveTo(x, y + wave);
+      else ctx.lineTo(x, y + wave);
+    }
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
@@ -52,10 +101,10 @@ function createWaterBumpTexture() {
   const img = ctx.createImageData(size, size);
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      const w1 = Math.sin(x * 0.22 + y * 0.14) * 0.5 + 0.5;
-      const w2 = Math.cos(x * 0.15 - y * 0.28) * 0.5 + 0.5;
+      const w1 = Math.sin(x * 0.24 + y * 0.14) * 0.5 + 0.5;
+      const w2 = Math.cos(x * 0.16 - y * 0.28) * 0.5 + 0.5;
       const n = fbm(x * 0.12, y * 0.12, 3);
-      const v = Math.floor((w1 * 0.35 + w2 * 0.35 + n * 0.3) * 255);
+      const v = Math.floor((w1 * 0.36 + w2 * 0.34 + n * 0.3) * 255);
       const idx = (y * size + x) * 4;
       img.data[idx] = v;
       img.data[idx + 1] = v;
@@ -71,7 +120,30 @@ function createWaterBumpTexture() {
   return tex;
 }
 
-const ELEV_SCALE = 1.15;
+// 3D петокрака златна ѕвезда за освоените знаменитости
+function createStarGeometry(outerR = 0.085, innerR = 0.038, depth = 0.024) {
+  const shape = new THREE.Shape();
+  const points = 5;
+  for (let i = 0; i < points * 2; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const angle = (i * Math.PI) / points - Math.PI / 2;
+    const x = Math.cos(angle) * r;
+    const y = Math.sin(angle) * r;
+    if (i === 0) shape.moveTo(x, y);
+    else shape.lineTo(x, y);
+  }
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth,
+    bevelEnabled: true,
+    bevelSegments: 2,
+    steps: 1,
+    bevelSize: 0.006,
+    bevelThickness: 0.006,
+  });
+  geo.center();
+  return geo;
+}
 
 export class MacedoniaMap3D {
   constructor(container, callbacks = {}) {
@@ -83,20 +155,47 @@ export class MacedoniaMap3D {
     this.hoveredRegionId = null;
     this.selectedRegionId = null;
     this.completedRegions = new Set();
+    this.hasInitializedCompleted = false;
     this.motionPaused = false;
-    this.timeOfDay = 'noon'; // Сончев ден како основен режим!
+    this.timeOfDay = 'noon';
 
     this.regionMeshes = new Map();
     this.regionGroups = new Map();
     this.regionBorderLines = new Map();
+    this.regionColorData = new Map();
     this.regionLift = new Map();
     this.landmarks = new Map();
+    this.landmarkPop = new Map();
     this.clouds = [];
+    this.lakeSparkles = [];
+    this.waterMeshes = [];
 
-    this.camTarget = new THREE.Vector3(0, 0.2, 0.15);
-    this.camDesiredTarget = new THREE.Vector3(0, 0.2, 0.15);
-    this.spherical = { theta: 0.06, phi: 0.84, radius: 13.6 };
-    this.desiredSpherical = { theta: 0.06, phi: 0.84, radius: 13.6 };
+    // Состојба на 3D Рисче (балкански рис) кое скока меѓу краиштата
+    this.lynxGroup = null;
+    this.lynxRegionId = REGIONS[0]?.id || 'skopski';
+    this.lynxPos = new THREE.Vector3();
+    this.lynxHop = {
+      active: false,
+      start: new THREE.Vector3(),
+      end: new THREE.Vector3(),
+      elapsed: 0,
+      duration: 0.72,
+      arcHeight: 1.45,
+      landingBounce: 0,
+    };
+
+    // Свечен прелет кога се освоени сите 8 краишта
+    this.celebration = {
+      active: false,
+      elapsed: 0,
+      duration: 7.5,
+      startTheta: 0.06,
+    };
+
+    this.camTarget = new THREE.Vector3(0, 0.2, 0.05);
+    this.camDesiredTarget = new THREE.Vector3(0, 0.2, 0.05);
+    this.spherical = { theta: 0.06, phi: DEFAULT_CAM_PHI, radius: DEFAULT_CAM_RADIUS };
+    this.desiredSpherical = { theta: 0.06, phi: DEFAULT_CAM_PHI, radius: DEFAULT_CAM_RADIUS };
 
     this.pointer = new THREE.Vector2(-99, -99);
     this.raycaster = new THREE.Raycaster();
@@ -116,6 +215,7 @@ export class MacedoniaMap3D {
     this.buildRegionsTerrain();
     this.buildLakesAndRivers();
     this.buildLandmarks();
+    this.buildLynxMascot();
     this.buildClouds();
     this.applyTimeOfDay(this.timeOfDay);
     this.bindEvents();
@@ -126,11 +226,11 @@ export class MacedoniaMap3D {
   initScene() {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x9bd6f7);
-    this.scene.fog = new THREE.FogExp2(0xcdebfb, 0.013);
+    this.scene.fog = new THREE.FogExp2(0xcdebfb, 0.011);
 
     const w = this.container.clientWidth || 960;
     const h = this.container.clientHeight || 620;
-    this.camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 120);
+    this.camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 130);
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -146,18 +246,18 @@ export class MacedoniaMap3D {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.container.appendChild(this.renderer.domElement);
 
-    // Топло сончево осветлување
-    this.hemiLight = new THREE.HemisphereLight(0xeef8ff, 0x99b37c, 1.05);
+    // Сончево, живо осветлување за топла играчка-диорама
+    this.hemiLight = new THREE.HemisphereLight(0xeef8ff, 0x8ea86d, 0.92);
     this.scene.add(this.hemiLight);
 
-    this.sunLight = new THREE.DirectionalLight(0xfff9ea, 2.35);
-    this.sunLight.position.set(8, 16, 7);
+    this.sunLight = new THREE.DirectionalLight(0xfff8e7, 2.05);
+    this.sunLight.position.set(9, 15, 7);
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.width = 2048;
     this.sunLight.shadow.mapSize.height = 2048;
     this.sunLight.shadow.camera.near = 2;
     this.sunLight.shadow.camera.far = 38;
-    const d = 10;
+    const d = 10.5;
     this.sunLight.shadow.camera.left = -d;
     this.sunLight.shadow.camera.right = d;
     this.sunLight.shadow.camera.top = d;
@@ -165,8 +265,8 @@ export class MacedoniaMap3D {
     this.sunLight.shadow.bias = -0.0005;
     this.scene.add(this.sunLight);
 
-    this.rimLight = new THREE.DirectionalLight(0xb5e2ff, 0.55);
-    this.rimLight.position.set(-10, 8, -9);
+    this.rimLight = new THREE.DirectionalLight(0xb8e6ff, 0.58);
+    this.rimLight.position.set(-10, 9, -9);
     this.scene.add(this.rimLight);
 
     this.mapRoot = new THREE.Group();
@@ -174,58 +274,53 @@ export class MacedoniaMap3D {
   }
 
   buildCartographicTable() {
-    // Светла дрвено-пергаментна атлас подлога со топла рамка
-    const baseGeo = new THREE.CylinderGeometry(11.3, 11.7, 0.5, 64);
+    // Мазна сончева крем-брезова дрвена чинија (БЕЗ координатна мрежа!)
+    const woodTex = createWoodPlatterTexture();
+    const baseGeo = new THREE.CylinderGeometry(11.35, 11.75, 0.44, 72);
     const baseMat = new THREE.MeshStandardMaterial({
-      color: 0xf1e8d3,
-      roughness: 0.78,
-      metalness: 0.04,
+      map: woodTex,
+      color: 0xfff8ea,
+      roughness: 0.68,
+      metalness: 0.03,
     });
     const base = new THREE.Mesh(baseGeo, baseMat);
-    base.position.y = -0.4;
+    // Горната површина на чинијата лежи точно на y = -0.08 (под слоевите на картата)
+    base.position.y = SKIRT_BOTTOM - 0.22;
     base.receiveShadow = true;
     this.mapRoot.add(base);
 
-    // Топол златно-дрвен обрач околу атласот
-    const ringGeo = new THREE.TorusGeometry(11.3, 0.09, 16, 96);
+    // Мек месинган обрач околу дрвената диорама-чинија
+    const ringGeo = new THREE.TorusGeometry(11.36, 0.1, 18, 96);
     const ringMat = new THREE.MeshStandardMaterial({
-      color: 0xdfa23a,
-      roughness: 0.36,
-      metalness: 0.48,
+      color: 0xe3ab42,
+      roughness: 0.34,
+      metalness: 0.46,
     });
     const ring = new THREE.Mesh(ringGeo, ringMat);
     ring.rotation.x = Math.PI / 2;
-    ring.position.y = -0.14;
+    ring.position.y = SKIRT_BOTTOM - 0.01;
+    ring.receiveShadow = true;
     this.mapRoot.add(ring);
 
-    // Нежни небесно-сини координатни линии
-    const gridMat = new THREE.LineBasicMaterial({
-      color: 0x7cb2cc,
+    // Нежен внатрешен златно-месинган прстен за занаетчиски изглед
+    const inlayGeo = new THREE.RingGeometry(10.88, 10.95, 96);
+    inlayGeo.rotateX(-Math.PI / 2);
+    const inlayMat = new THREE.MeshStandardMaterial({
+      color: 0xdca548,
+      roughness: 0.42,
+      metalness: 0.38,
       transparent: true,
-      opacity: 0.32,
+      opacity: 0.55,
     });
-    for (let i = -8; i <= 8; i += 2) {
-      const ptsH = [];
-      const ptsV = [];
-      for (let t = -10.5; t <= 10.5; t += 0.5) {
-        if (t * t + i * i <= 11.0 * 11.0) {
-          ptsH.push(new THREE.Vector3(t, -0.135, i));
-          ptsV.push(new THREE.Vector3(i, -0.135, t));
-        }
-      }
-      if (ptsH.length > 1) {
-        this.mapRoot.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(ptsH), gridMat));
-      }
-      if (ptsV.length > 1) {
-        this.mapRoot.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(ptsV), gridMat));
-      }
-    }
+    const inlay = new THREE.Mesh(inlayGeo, inlayMat);
+    inlay.position.y = SKIRT_BOTTOM + 0.004;
+    this.mapRoot.add(inlay);
   }
 
   buildRegionsTerrain() {
     const detailTex = createTerrainDetailTexture();
-    const cols = 156;
-    const rows = 118;
+    const cols = 176;
+    const rows = 132;
 
     const lonSpan = MAP_BOUNDS.maxLon - MAP_BOUNDS.minLon;
     const latSpan = MAP_BOUNDS.maxLat - MAP_BOUNDS.minLat;
@@ -243,7 +338,13 @@ export class MacedoniaMap3D {
 
     const buffers = new Map();
     for (const reg of REGIONS) {
-      buffers.set(reg.id, { positions: [], colors: [], uvs: [] });
+      buffers.set(reg.id, {
+        positions: [],
+        mutedColors: [],
+        vibrantColors: [],
+        uvs: [],
+        topVertexCount: 0,
+      });
       this.regionLift.set(reg.id, { current: 0, target: 0 });
     }
 
@@ -266,11 +367,14 @@ export class MacedoniaMap3D {
       const nz = e1x * e2y - e1y * e2x;
       const nLen = Math.hypot(nx, ny, nz) || 1;
       const slope = Math.max(0, 1 - Math.abs(ny / nLen));
+      const kingdomColor = reg.dioramaColor || reg.tint;
 
       for (const v of [a, b, c]) {
         buf.positions.push(v.x, v.y, v.z);
-        const [cr, cg, cb] = getHypsometricColor(v.elev, reg.tint, slope);
-        buf.colors.push(cr, cg, cb);
+        const [mr, mg, mb] = getHypsometricColor(v.elev, kingdomColor, slope, { completed: false });
+        const [vr, vg, vb] = getHypsometricColor(v.elev, kingdomColor, slope, { completed: true });
+        buf.mutedColors.push(srgbToLinear(mr), srgbToLinear(mg), srgbToLinear(mb));
+        buf.vibrantColors.push(srgbToLinear(vr), srgbToLinear(vg), srgbToLinear(vb));
         buf.uvs.push(
           (v.lon - MAP_BOUNDS.minLon) / lonSpan,
           (v.lat - MAP_BOUNDS.minLat) / latSpan
@@ -296,19 +400,66 @@ export class MacedoniaMap3D {
       }
     }
 
-    // Топли песочно-камени рабови на макетата
-    const skirtBottom = -0.14;
-    const pushSkirtQuad = (buf, a, b) => {
-      const aBot = { x: a.x, y: skirtBottom, z: a.z };
-      const bBot = { x: b.x, y: skirtBottom, z: b.z };
-      const rockTop = [0.74, 0.67, 0.55];
-      const rockBot = [0.56, 0.49, 0.39];
-      buf.positions.push(a.x, a.y, a.z, aBot.x, aBot.y, aBot.z, b.x, b.y, b.z);
-      buf.colors.push(...rockTop, ...rockBot, ...rockTop);
-      buf.uvs.push(0, 1, 0, 0, 1, 1);
-      buf.positions.push(b.x, b.y, b.z, aBot.x, aBot.y, aBot.z, bBot.x, bBot.y, bBot.z);
-      buf.colors.push(...rockTop, ...rockBot, ...rockBot);
-      buf.uvs.push(1, 1, 0, 0, 1, 0);
+    for (const reg of REGIONS) {
+      const buf = buffers.get(reg.id);
+      buf.topVertexCount = buf.positions.length / 3;
+    }
+
+    // Пократки, шарени „торта“ (cake-slice) земјени слоеви:
+    // 1) Тревен раб -> 2) Топла теракота -> 3) Окер глина
+    const pushBandQuad = (buf, ax, ayTop, ayBot, az, bx, byTop, byBot, bz, colMuted, colVibrant) => {
+      buf.positions.push(
+        ax, ayTop, az,
+        ax, ayBot, az,
+        bx, byTop, bz,
+        bx, byTop, bz,
+        ax, ayBot, az,
+        bx, byBot, bz
+      );
+      const mr = srgbToLinear(colMuted[0]);
+      const mg = srgbToLinear(colMuted[1]);
+      const mb = srgbToLinear(colMuted[2]);
+      const vr = srgbToLinear(colVibrant[0]);
+      const vg = srgbToLinear(colVibrant[1]);
+      const vb = srgbToLinear(colVibrant[2]);
+      for (let i = 0; i < 6; i++) {
+        buf.mutedColors.push(mr, mg, mb);
+        buf.vibrantColors.push(vr, vg, vb);
+      }
+      buf.uvs.push(0, 1, 0, 0, 1, 1, 1, 1, 0, 0, 1, 0);
+    };
+
+    const pushCakeSliceSkirt = (buf, a, b, reg) => {
+      const dc = reg.dioramaColor || reg.tint;
+      // 3 слоја: тревен раб (24%), топла теракота (38%), окер глина (38%)
+      const aY0 = a.y;
+      const bY0 = b.y;
+      const aH = Math.max(0.08, aY0 - SKIRT_BOTTOM);
+      const bH = Math.max(0.08, bY0 - SKIRT_BOTTOM);
+
+      const aY1 = aY0 - aH * 0.24;
+      const bY1 = bY0 - bH * 0.24;
+      const aY2 = aY0 - aH * 0.62;
+      const bY2 = bY0 - bH * 0.62;
+
+      const grassMuted = [
+        0.38 * 0.78 + dc[0] * 0.22,
+        0.69 * 0.78 + dc[1] * 0.22,
+        0.34 * 0.78 + dc[2] * 0.22,
+      ];
+      const grassVibrant = [
+        0.30 * 0.72 + dc[0] * 0.28,
+        0.74 * 0.72 + dc[1] * 0.28,
+        0.26 * 0.72 + dc[2] * 0.28,
+      ];
+      const terracottaMuted = [0.76, 0.49, 0.34];
+      const terracottaVibrant = [0.82, 0.45, 0.25];
+      const ochreMuted = [0.84, 0.69, 0.46];
+      const ochreVibrant = [0.90, 0.69, 0.36];
+
+      pushBandQuad(buf, a.x, aY0, aY1, a.z, b.x, bY0, bY1, b.z, grassMuted, grassVibrant);
+      pushBandQuad(buf, a.x, aY1, aY2, a.z, b.x, bY1, bY2, b.z, terracottaMuted, terracottaVibrant);
+      pushBandQuad(buf, a.x, aY2, SKIRT_BOTTOM, a.z, b.x, bY2, SKIRT_BOTTOM, b.z, ochreMuted, ochreVibrant);
     };
 
     for (let r = 0; r < rows; r++) {
@@ -321,10 +472,10 @@ export class MacedoniaMap3D {
         const p01 = grid[(r + 1) * (cols + 1) + c];
         const p11 = grid[(r + 1) * (cols + 1) + c + 1];
 
-        if (r === 0 || cellRegion[(r - 1) * cols + c] !== reg) pushSkirtQuad(buf, p00, p10);
-        if (r === rows - 1 || cellRegion[(r + 1) * cols + c] !== reg) pushSkirtQuad(buf, p11, p01);
-        if (c === 0 || cellRegion[r * cols + (c - 1)] !== reg) pushSkirtQuad(buf, p01, p00);
-        if (c === cols - 1 || cellRegion[r * cols + (c + 1)] !== reg) pushSkirtQuad(buf, p10, p11);
+        if (r === 0 || cellRegion[(r - 1) * cols + c] !== reg) pushCakeSliceSkirt(buf, p00, p10, reg);
+        if (r === rows - 1 || cellRegion[(r + 1) * cols + c] !== reg) pushCakeSliceSkirt(buf, p11, p01, reg);
+        if (c === 0 || cellRegion[r * cols + (c - 1)] !== reg) pushCakeSliceSkirt(buf, p01, p00, reg);
+        if (c === cols - 1 || cellRegion[r * cols + (c + 1)] !== reg) pushCakeSliceSkirt(buf, p10, p11, reg);
       }
     }
 
@@ -334,8 +485,13 @@ export class MacedoniaMap3D {
 
       const buf = buffers.get(reg.id);
       const geo = new THREE.BufferGeometry();
+      const mutedArr = new Float32Array(buf.mutedColors);
+      const vibrantArr = new Float32Array(buf.vibrantColors);
+      const liveColors = new Float32Array(mutedArr);
+
       geo.setAttribute('position', new THREE.Float32BufferAttribute(buf.positions, 3));
-      geo.setAttribute('color', new THREE.Float32BufferAttribute(buf.colors, 3));
+      const colorAttr = new THREE.BufferAttribute(liveColors, 3);
+      geo.setAttribute('color', colorAttr);
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(buf.uvs, 2));
       geo.computeVertexNormals();
 
@@ -343,8 +499,8 @@ export class MacedoniaMap3D {
         vertexColors: true,
         map: detailTex,
         bumpMap: detailTex,
-        bumpScale: 0.028,
-        roughness: 0.82,
+        bumpScale: 0.022,
+        roughness: 0.78,
         metalness: 0.02,
         emissive: new THREE.Color(0x000000),
         emissiveIntensity: 0,
@@ -356,122 +512,189 @@ export class MacedoniaMap3D {
       mesh.userData.regionId = reg.id;
       group.add(mesh);
 
+      this.regionColorData.set(reg.id, {
+        muted: mutedArr,
+        vibrant: vibrantArr,
+        attr: colorAttr,
+        current: 0,
+        target: 0,
+      });
+
+      // Дебели, меки издигнати 3D граници (TubeGeometry) како дрвена сложувалка
       const borderPts = [];
       const poly = reg.polygon;
       for (let i = 0; i < poly.length; i++) {
         const a = poly[i];
         const b = poly[(i + 1) % poly.length];
-        const segs = 10;
+        const segs = 4;
         for (let s = 0; s < segs; s++) {
           const t = s / segs;
           const lon = a[0] + (b[0] - a[0]) * t;
           const lat = a[1] + (b[1] - a[1]) * t;
           const { x, z } = lonLatToWorld(lon, lat);
-          const y = getElevation(lon, lat) * ELEV_SCALE + 0.038;
+          const y = getElevation(lon, lat) * ELEV_SCALE + 0.026;
           borderPts.push(new THREE.Vector3(x, y, z));
         }
       }
-      if (borderPts.length > 0) borderPts.push(borderPts[0].clone());
 
-      const borderGeo = new THREE.BufferGeometry().setFromPoints(borderPts);
-      const borderMat = new THREE.LineBasicMaterial({
-        color: 0xffffff,
-        transparent: true,
-        opacity: 0.65,
+      const borderCurve = new THREE.CatmullRomCurve3(borderPts, true, 'catmullrom', 0.22);
+      const tubularSegs = Math.min(240, Math.max(96, borderPts.length * 2));
+      const borderGeo = new THREE.TubeGeometry(borderCurve, tubularSegs, 0.042, 7, true);
+      const borderMat = new THREE.MeshStandardMaterial({
+        color: 0xfff8e8,
+        roughness: 0.45,
+        metalness: 0.08,
+        emissive: new THREE.Color(0x000000),
+        emissiveIntensity: 0,
       });
-      const borderLine = new THREE.Line(borderGeo, borderMat);
-      group.add(borderLine);
+      const borderMesh = new THREE.Mesh(borderGeo, borderMat);
+      borderMesh.castShadow = true;
+      borderMesh.receiveShadow = true;
+      borderMesh.userData.regionId = reg.id;
+      group.add(borderMesh);
 
       this.regionGroups.set(reg.id, group);
       this.regionMeshes.set(reg.id, mesh);
-      this.regionBorderLines.set(reg.id, borderLine);
+      this.regionBorderLines.set(reg.id, borderMesh);
       this.mapRoot.add(group);
     }
   }
 
   buildLakesAndRivers() {
     this.waterTex = createWaterBumpTexture();
-    this.lakeMeshes = [];
+    this.waterMeshes = [];
+    this.lakeSparkles = [];
+
+    const shoreMat = new THREE.MeshStandardMaterial({
+      color: 0xdff8ff,
+      roughness: 0.3,
+      metalness: 0.1,
+      emissive: 0x7cd8f2,
+      emissiveIntensity: 0.25,
+      transparent: true,
+      opacity: 0.85,
+    });
+
+    const sparkleMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.9,
+    });
 
     for (const lake of LAKES) {
-      const shape = new THREE.Shape();
-      lake.polygon.forEach(([lon, lat], i) => {
+      // Мазен заоблен контур на езерото вгнезден длабоко во вдлабнатата котлина
+      const ctrl2D = lake.polygon.map(([lon, lat]) => {
         const { x, z } = lonLatToWorld(lon, lat);
-        if (i === 0) shape.moveTo(x, -z);
-        else shape.lineTo(x, -z);
+        return new THREE.Vector2(x, -z);
       });
-      shape.closePath();
+      const closed2D = [...ctrl2D, ctrl2D[0].clone()];
+      const spline = new THREE.SplineCurve(closed2D);
+      const sampled = spline.getPoints(44);
 
-      const geo = new THREE.ShapeGeometry(shape, 16);
+      const shape = new THREE.Shape(sampled);
+      const geo = new THREE.ShapeGeometry(shape, 12);
       geo.rotateX(-Math.PI / 2);
 
+      const waterY = getLakeWaterElevation(lake) * ELEV_SCALE;
+
       const mat = new THREE.MeshStandardMaterial({
-        color: lake.id === 'ohrid' ? 0x1ca3d4 : lake.id === 'prespa' ? 0x22b3c7 : 0x26b5a5,
-        roughness: 0.1,
-        metalness: 0.25,
+        color: lake.id === 'ohrid' ? 0x16a5d9 : lake.id === 'prespa' ? 0x1eb7cb : 0x22b8a8,
+        roughness: 0.12,
+        metalness: 0.24,
         bumpMap: this.waterTex,
-        bumpScale: 0.015,
+        bumpScale: 0.018,
+        emissive: lake.id === 'ohrid' ? 0x0a4b6e : 0x0c5966,
+        emissiveIntensity: 0.22,
         transparent: true,
-        opacity: 0.94,
+        opacity: 0.95,
       });
 
       const mesh = new THREE.Mesh(geo, mat);
-      const baseElev = getElevation(lake.center[0], lake.center[1]) * ELEV_SCALE;
-      mesh.position.y = Math.max(0.27, baseElev + 0.12);
+      mesh.position.y = waterY;
       mesh.receiveShadow = true;
       this.mapRoot.add(mesh);
-      this.lakeMeshes.push(mesh);
+      this.waterMeshes.push({ mesh, baseY: waterY, phase: this.waterMeshes.length * 1.4 });
+
+      // Светкав крајбрежен пенаст раб
+      const rimPts = sampled.map((p) => new THREE.Vector3(p.x, waterY + 0.01, -p.y));
+      const rimCurve = new THREE.CatmullRomCurve3(rimPts, true);
+      const rimGeo = new THREE.TubeGeometry(rimCurve, 56, 0.016, 6, true);
+      const rimMesh = new THREE.Mesh(rimGeo, shoreMat);
+      this.mapRoot.add(rimMesh);
+
+      // Трепкави водни светки по површината на езерото
+      const { x: cx, z: cz } = lonLatToWorld(lake.center[0], lake.center[1]);
+      const sparkleCount = lake.id === 'ohrid' ? 6 : lake.id === 'prespa' ? 4 : 3;
+      const spreadX = lake.id === 'ohrid' ? 0.18 : lake.id === 'prespa' ? 0.16 : 0.08;
+      const spreadZ = lake.id === 'ohrid' ? 0.42 : lake.id === 'prespa' ? 0.22 : 0.10;
+      for (let i = 0; i < sparkleCount; i++) {
+        const sMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.026, 0), sparkleMat.clone());
+        const angle = (i / sparkleCount) * Math.PI * 2 + 0.5;
+        const rFrac = 0.28 + (i % 3) * 0.22;
+        sMesh.position.set(
+          cx + Math.cos(angle) * spreadX * rFrac,
+          waterY + 0.022,
+          cz + Math.sin(angle) * spreadZ * rFrac
+        );
+        sMesh.scale.set(1, 0.35, 1);
+        this.mapRoot.add(sMesh);
+        this.lakeSparkles.push({ mesh: sMesh, phase: i * 1.37 + lake.id.length });
+      }
     }
 
     const riverMat = new THREE.MeshStandardMaterial({
-      color: 0x35b3db,
+      color: 0x30b7e0,
       roughness: 0.16,
-      metalness: 0.18,
-      emissive: 0x165e7a,
-      emissiveIntensity: 0.22,
+      metalness: 0.2,
+      emissive: 0x166482,
+      emissiveIntensity: 0.25,
     });
 
     for (const river of RIVERS) {
       const pts = river.points.map(([lon, lat]) => {
         const { x, z } = lonLatToWorld(lon, lat);
-        const y = getElevation(lon, lat) * ELEV_SCALE + 0.04;
+        const y = getElevation(lon, lat) * ELEV_SCALE + 0.032;
         return new THREE.Vector3(x, y, z);
       });
       const curve = new THREE.CatmullRomCurve3(pts);
-      const tube = new THREE.TubeGeometry(curve, 44, 0.025 * (river.width / 2), 6, false);
+      const tube = new THREE.TubeGeometry(curve, 48, 0.028 * (river.width / 2), 6, false);
       const mesh = new THREE.Mesh(tube, riverMat);
       this.mapRoot.add(mesh);
     }
   }
 
   buildLandmarks() {
-    const stoneMat = new THREE.MeshStandardMaterial({ color: 0xf7efe0, roughness: 0.65 });
-    const roofMat = new THREE.MeshStandardMaterial({ color: 0xd95036, roughness: 0.55 });
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0xfaf2e1, roughness: 0.62 });
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0xe05036, roughness: 0.5 });
     const goldMat = new THREE.MeshStandardMaterial({
-      color: 0xffc83d,
-      roughness: 0.25,
+      color: 0xffcf3d,
+      roughness: 0.22,
       metalness: 0.68,
-      emissive: 0xa66b00,
-      emissiveIntensity: 0.25,
+      emissive: 0xc27c00,
+      emissiveIntensity: 0.32,
     });
-    const pineMat = new THREE.MeshStandardMaterial({ color: 0x2f7543, roughness: 0.8 });
+    const pineMat = new THREE.MeshStandardMaterial({ color: 0x2a7d44, roughness: 0.78 });
+    const snowCapMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.65 });
+    const starGeo = createStarGeometry(0.088, 0.038, 0.024);
 
     for (const reg of REGIONS) {
       const [lon, lat] = reg.center;
       const { x, z } = lonLatToWorld(lon, lat);
-      const y = getElevation(lon, lat) * ELEV_SCALE + 0.04;
+      const y = getElevation(lon, lat) * ELEV_SCALE + 0.035;
 
       const marker = new THREE.Group();
       marker.position.set(x, y, z);
-      marker.scale.setScalar(1.26);
+      // Преголемени (1.55x) играчка-знаменитости за лесно препознавање!
+      marker.scale.setScalar(1.55);
 
       const plinth = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.18, 0.22, 0.06, 16),
-        new THREE.MeshStandardMaterial({ color: 0xefe3cb, roughness: 0.7 })
+        new THREE.CylinderGeometry(0.18, 0.22, 0.06, 18),
+        new THREE.MeshStandardMaterial({ color: 0xf3e6cc, roughness: 0.68 })
       );
       marker.add(plinth);
 
       if (reg.id === 'skopski') {
+        // Камениот мост + Кале кула
         const deck = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.045, 0.095), stoneMat);
         deck.position.y = 0.11;
         marker.add(deck);
@@ -480,83 +703,134 @@ export class MacedoniaMap3D {
           pier.position.set(px, 0.06, 0);
           marker.add(pier);
         }
+        const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, 0.16, 8), stoneMat);
+        tower.position.set(-0.08, 0.16, -0.08);
+        const towerTop = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.06, 8), roofMat);
+        towerTop.position.set(-0.08, 0.26, -0.08);
+        marker.add(tower, towerTop);
       } else if (reg.id === 'jugozapaden') {
+        // Црквичката Св. Јован Канео на карпа
         const body = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), stoneMat);
         body.position.y = 0.1;
-        const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.09, 8), stoneMat);
+        const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.052, 0.095, 8), stoneMat);
         dome.position.y = 0.2;
-        const roof = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.085, 8), roofMat);
-        roof.position.y = 0.27;
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(0.072, 0.09, 8), roofMat);
+        roof.position.y = 0.275;
         marker.add(body, dome, roof);
       } else if (reg.id === 'pelagoniski') {
-        for (const cx of [-0.08, 0, 0.08]) {
-          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.025, 0.2, 8), stoneMat);
-          col.position.set(cx, 0.13, 0);
+        // Античка колонада на Хераклеја
+        for (const cx of [-0.085, 0, 0.085]) {
+          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.027, 0.21, 8), stoneMat);
+          col.position.set(cx, 0.135, 0);
           marker.add(col);
         }
-        const lintel = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.038, 0.075), stoneMat);
-        lintel.position.y = 0.24;
-        marker.add(lintel);
+        const lintel = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.04, 0.08), stoneMat);
+        lintel.position.y = 0.245;
+        const pediment = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.065, 4), roofMat);
+        pediment.rotation.y = Math.PI / 4;
+        pediment.position.y = 0.295;
+        marker.add(lintel, pediment);
       } else if (reg.id === 'poloski') {
+        // Снежни борови на Шар Планина и Попова Шапка
         for (const [tx, tz, s] of [
-          [-0.08, 0.04, 1],
-          [0.08, -0.03, 0.85],
-          [0, -0.06, 1.15],
+          [-0.08, 0.04, 1.0],
+          [0.08, -0.03, 0.88],
+          [0, -0.06, 1.18],
         ]) {
-          const tree = new THREE.Mesh(new THREE.ConeGeometry(0.062 * s, 0.22 * s, 7), pineMat);
+          const tree = new THREE.Mesh(new THREE.ConeGeometry(0.064 * s, 0.22 * s, 7), pineMat);
           tree.position.set(tx, 0.13 * s, tz);
-          marker.add(tree);
+          const cap = new THREE.Mesh(new THREE.ConeGeometry(0.034 * s, 0.08 * s, 7), snowCapMat);
+          cap.position.set(tx, 0.21 * s, tz);
+          marker.add(tree, cap);
         }
       } else if (reg.id === 'vardarski') {
-        // Плетена кошница полна со слатки гроздови
+        // Плетена кошница полна со сочни тиквешки гроздови
         const basket = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.11, 0.08, 0.12, 12),
-          new THREE.MeshStandardMaterial({ color: 0xb57a3c, roughness: 0.78 })
+          new THREE.CylinderGeometry(0.115, 0.082, 0.125, 12),
+          new THREE.MeshStandardMaterial({ color: 0xc2803e, roughness: 0.74 })
         );
-        basket.position.y = 0.09;
-        const grapes = new THREE.Mesh(
-          new THREE.SphereGeometry(0.09, 10, 10),
-          new THREE.MeshStandardMaterial({ color: 0xa12a5c, roughness: 0.35 })
-        );
-        grapes.position.y = 0.17;
-        marker.add(basket, grapes);
+        basket.position.y = 0.092;
+        const grapeMat = new THREE.MeshStandardMaterial({ color: 0x9b2d6f, roughness: 0.32 });
+        const grapes = new THREE.Mesh(new THREE.SphereGeometry(0.088, 10, 10), grapeMat);
+        grapes.position.y = 0.175;
+        const grape2 = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), grapeMat);
+        grape2.position.set(0.055, 0.16, 0.04);
+        marker.add(basket, grapes, grape2);
       } else if (reg.id === 'istocen') {
-        const tower = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 0.14), stoneMat);
+        // Тврдината Исар / кочанска кула
+        const tower = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.22, 0.145), stoneMat);
         tower.position.y = 0.14;
-        const crown = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.045, 0.17), roofMat);
+        const crown = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.048, 0.18), roofMat);
         crown.position.y = 0.26;
         marker.add(tower, crown);
       } else if (reg.id === 'jugoistocen') {
+        // Дојранска рибарска куќичка од трски
         const hut = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.085, 0.105, 0.12, 8),
-          new THREE.MeshStandardMaterial({ color: 0xc9a86b, roughness: 0.82 })
+          new THREE.CylinderGeometry(0.088, 0.108, 0.125, 8),
+          new THREE.MeshStandardMaterial({ color: 0xd4b06a, roughness: 0.8 })
         );
         hut.position.y = 0.12;
-        const thatch = new THREE.Mesh(new THREE.ConeGeometry(0.135, 0.1, 8), roofMat);
-        thatch.position.y = 0.22;
+        const thatch = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.11, 8), roofMat);
+        thatch.position.y = 0.225;
         marker.add(hut, thatch);
       } else if (reg.id === 'severoistocen') {
+        // Мегалитски сончеви карпи Кокино
         for (const [mx, mh, rot] of [
-          [-0.08, 0.22, 0.12],
-          [0.01, 0.27, -0.05],
-          [0.09, 0.19, -0.14],
+          [-0.085, 0.23, 0.12],
+          [0.01, 0.28, -0.05],
+          [0.095, 0.20, -0.14],
         ]) {
-          const stone = new THREE.Mesh(new THREE.BoxGeometry(0.055, mh, 0.045), stoneMat);
+          const stone = new THREE.Mesh(new THREE.BoxGeometry(0.058, mh, 0.048), stoneMat);
           stone.position.set(mx, mh / 2 + 0.03, 0);
           stone.rotation.z = rot;
           marker.add(stone);
         }
       }
 
-      // Златен ореол + ѕвездичка за освоени региони
+      // Награден сет за освоено крајче: златен ореол + весело златно знаменце + вртечка 3D ѕвезда!
       const halo = new THREE.Group();
       halo.name = 'completionHalo';
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.02, 10, 28), goldMat);
+
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.022, 10, 28), goldMat);
       ring.rotation.x = Math.PI / 2;
-      ring.position.y = 0.05;
-      const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.07, 0), goldMat);
-      star.position.y = 0.39;
-      halo.add(ring, star);
+      ring.position.y = 0.045;
+      halo.add(ring);
+
+      // Златен јарбол + разиграно знаменце
+      const flagGroup = new THREE.Group();
+      flagGroup.name = 'flagGroup';
+      flagGroup.position.set(0.16, 0.04, -0.08);
+
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.015, 0.44, 8), goldMat);
+      pole.position.y = 0.22;
+      const finial = new THREE.Mesh(new THREE.SphereGeometry(0.024, 10, 10), goldMat);
+      finial.position.y = 0.45;
+
+      const pennantShape = new THREE.Shape();
+      pennantShape.moveTo(0, 0.065);
+      pennantShape.lineTo(0.21, 0.015);
+      pennantShape.lineTo(0, -0.055);
+      pennantShape.closePath();
+      const pennantGeo = new THREE.ExtrudeGeometry(pennantShape, { depth: 0.01, bevelEnabled: false });
+      const pennantMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(reg.accent || '#ff6b4a'),
+        roughness: 0.38,
+        metalness: 0.12,
+        emissive: new THREE.Color(reg.accent || '#ff6b4a'),
+        emissiveIntensity: 0.28,
+      });
+      const pennant = new THREE.Mesh(pennantGeo, pennantMat);
+      pennant.name = 'flagPennant';
+      pennant.position.set(0.01, 0.37, -0.005);
+      flagGroup.add(pole, finial, pennant);
+      halo.add(flagGroup);
+
+      // Вртечка петокрака златна ѕвезда над знаменитоста
+      const star = new THREE.Mesh(starGeo, goldMat);
+      star.name = 'spinningStar';
+      star.position.y = 0.46;
+      halo.add(star);
+
       halo.visible = false;
       marker.add(halo);
 
@@ -570,32 +844,239 @@ export class MacedoniaMap3D {
 
       this.regionGroups.get(reg.id).add(marker);
       this.landmarks.set(reg.id, marker);
+      this.landmarkPop.set(reg.id, 0);
+    }
+  }
+
+  getLynxSpotForRegion(regionId) {
+    const reg = REGIONS.find((r) => r.id === regionId) || REGIONS[0];
+    // Мал безбеден помест до знаменитоста за Рисче и знаменитоста да стојат убаво едно до друго
+    const offsets = [
+      [0.06, -0.04],
+      [-0.06, -0.04],
+      [0.05, 0.05],
+      [-0.05, 0.05],
+      [0, 0],
+    ];
+    let targetLon = reg.center[0];
+    let targetLat = reg.center[1];
+    for (const [dlon, dlat] of offsets) {
+      const lon = reg.center[0] + dlon;
+      const lat = reg.center[1] + dlat;
+      if (pointInPolygon(lon, lat, reg.polygon)) {
+        targetLon = lon;
+        targetLat = lat;
+        break;
+      }
+    }
+    const { x, z } = lonLatToWorld(targetLon, targetLat);
+    const y = getElevation(targetLon, targetLat) * ELEV_SCALE + 0.035;
+    return new THREE.Vector3(x, y, z);
+  }
+
+  buildLynxMascot() {
+    // Милијатурна 3D фигура-пиун: Балканското Рисче со црни перчиња на ушите и црвена шамија!
+    const g = new THREE.Group();
+    g.name = 'lynxMascot';
+
+    const furMat = new THREE.MeshStandardMaterial({ color: 0xe89338, roughness: 0.58 });
+    const creamMat = new THREE.MeshStandardMaterial({ color: 0xfff2d6, roughness: 0.65 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x262120, roughness: 0.45 });
+    const scarfMat = new THREE.MeshStandardMaterial({
+      color: 0xe34a36,
+      roughness: 0.48,
+      emissive: 0x6b180e,
+      emissiveIntensity: 0.16,
+    });
+    const whiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const baseMat = new THREE.MeshStandardMaterial({ color: 0xf7e7c1, roughness: 0.5, metalness: 0.1 });
+
+    // Дрвено пиун-подножје
+    const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.045, 18), baseMat);
+    stand.position.y = 0.022;
+    g.add(stand);
+
+    // Тело и кремасто меше
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.145, 14, 12), furMat);
+    body.scale.set(0.95, 1.15, 0.92);
+    body.position.set(0, 0.19, 0);
+    g.add(body);
+
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 10), creamMat);
+    belly.scale.set(0.85, 1.0, 0.6);
+    belly.position.set(0, 0.18, 0.085);
+    g.add(belly);
+
+    // Шепички
+    for (const [px, pz] of [
+      [-0.075, 0.06],
+      [0.075, 0.06],
+      [-0.08, -0.05],
+      [0.08, -0.05],
+    ]) {
+      const paw = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), creamMat);
+      paw.position.set(px, 0.065, pz);
+      g.add(paw);
+    }
+
+    // Кратка рисовидна опашка со темен врв
+    const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 0.06, 6, 8), furMat);
+    tail.position.set(0, 0.14, -0.14);
+    tail.rotation.x = -0.65;
+    const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 8), darkMat);
+    tailTip.position.set(0, 0.18, -0.17);
+    g.add(tail, tailTip);
+
+    // Весел црвен истражувачки шал
+    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.028, 10, 18), scarfMat);
+    scarf.rotation.x = Math.PI / 2;
+    scarf.position.set(0, 0.31, 0.01);
+    const scarfKnot = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.09, 0.03), scarfMat);
+    scarfKnot.position.set(0.07, 0.27, 0.1);
+    scarfKnot.rotation.z = -0.3;
+    g.add(scarf, scarfKnot);
+
+    // Глава
+    const headGroup = new THREE.Group();
+    headGroup.name = 'lynxHead';
+    headGroup.position.set(0, 0.41, 0.02);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 14), furMat);
+    head.scale.set(1.06, 0.96, 0.98);
+    headGroup.add(head);
+
+    // Пуфкасти образни перчиња (заштитен знак на балканскиот рис)
+    for (const side of [-1, 1]) {
+      const cheek = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.095, 7), creamMat);
+      cheek.position.set(side * 0.135, -0.025, 0.02);
+      cheek.rotation.z = side * -1.15;
+      headGroup.add(cheek);
+
+      // Триаголни уши со црни перчиња на врвот!
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.115, 6), furMat);
+      ear.position.set(side * 0.082, 0.135, -0.01);
+      ear.rotation.z = side * -0.22;
+      headGroup.add(ear);
+
+      const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.06, 5), darkMat);
+      tuft.position.set(side * 0.095, 0.205, -0.01);
+      tuft.rotation.z = side * -0.28;
+      headGroup.add(tuft);
+
+      // Светли изразни очи
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 10), darkMat);
+      eye.position.set(side * 0.05, 0.022, 0.115);
+      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 6), whiteMat);
+      glint.position.set(side * 0.056, 0.032, 0.136);
+      headGroup.add(eye, glint);
+    }
+
+    // Муцка и носе
+    const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 10), creamMat);
+    muzzle.scale.set(1.15, 0.8, 0.85);
+    muzzle.position.set(0, -0.028, 0.115);
+    const nose = new THREE.Mesh(
+      new THREE.SphereGeometry(0.02, 8, 8),
+      new THREE.MeshStandardMaterial({ color: 0x5c2b29, roughness: 0.35 })
+    );
+    nose.position.set(0, -0.012, 0.155);
+    headGroup.add(muzzle, nose);
+
+    g.add(headGroup);
+
+    g.scale.setScalar(1.05);
+    g.traverse((c) => {
+      if (c.isMesh) {
+        c.castShadow = true;
+        c.receiveShadow = true;
+      }
+    });
+
+    const startSpot = this.getLynxSpotForRegion(this.lynxRegionId);
+    this.lynxPos.copy(startSpot);
+    g.position.copy(startSpot);
+
+    this.lynxGroup = g;
+    this.mapRoot.add(g);
+  }
+
+  hopLynxToRegion(regionId) {
+    if (!this.lynxGroup || !regionId) return;
+    const targetSpot = this.getLynxSpotForRegion(regionId);
+    this.lynxRegionId = regionId;
+
+    if (this.motionPaused || this.lynxPos.distanceTo(targetSpot) < 0.08) {
+      this.lynxPos.copy(targetSpot);
+      this.lynxGroup.position.copy(targetSpot);
+      this.lynxHop.active = false;
+      this.lynxHop.landingBounce = 0;
+      return;
+    }
+
+    this.lynxHop.active = true;
+    this.lynxHop.start.copy(this.lynxPos);
+    this.lynxHop.end.copy(targetSpot);
+    this.lynxHop.elapsed = 0;
+    const dist = this.lynxPos.distanceTo(targetSpot);
+    this.lynxHop.duration = Math.max(0.52, Math.min(0.92, 0.45 + dist * 0.075));
+    this.lynxHop.arcHeight = Math.max(1.05, Math.min(1.95, 0.9 + dist * 0.15));
+    this.lynxHop.landingBounce = 0;
+
+    // Сврти го Рисче кон правецот на скокот
+    const dx = targetSpot.x - this.lynxPos.x;
+    const dz = targetSpot.z - this.lynxPos.z;
+    if (Math.hypot(dx, dz) > 0.01) {
+      this.lynxGroup.rotation.y = Math.atan2(dx, dz);
     }
   }
 
   buildClouds() {
+    // Поправка на багот со облаци: сите пуфкасти бели облаци летаат ВИСОКО над највисоките врвови (y = 4.2..5.0)
+    // и нежно кружат во надворешното небо, никогаш не допирајќи ги Велес, Куманово или Тетово!
     const cloudMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
-      roughness: 0.95,
+      emissive: 0xeaf6ff,
+      emissiveIntensity: 0.28,
+      roughness: 0.92,
       metalness: 0,
       transparent: true,
-      opacity: 0.78,
+      opacity: 0.88,
       depthWrite: false,
     });
 
-    for (let i = 0; i < 6; i++) {
+    const cloudConfigs = [
+      { angle: 0.35, radius: 9.2, y: 4.35, speed: 0.042, scale: 1.05 },
+      { angle: 1.35, radius: 10.6, y: 4.72, speed: 0.032, scale: 0.92 },
+      { angle: 2.38, radius: 9.6, y: 4.48, speed: 0.038, scale: 1.12 },
+      { angle: 3.45, radius: 11.2, y: 4.92, speed: 0.029, scale: 0.96 },
+      { angle: 4.52, radius: 9.0, y: 4.26, speed: 0.045, scale: 1.02 },
+      { angle: 5.48, radius: 10.4, y: 4.65, speed: 0.035, scale: 0.88 },
+    ];
+
+    for (let i = 0; i < cloudConfigs.length; i++) {
+      const cfg = cloudConfigs[i];
       const puff = new THREE.Group();
-      const count = 3 + (i % 3);
+      const count = 4 + (i % 2);
       for (let j = 0; j < count; j++) {
-        const s = new THREE.Mesh(new THREE.SphereGeometry(0.38 + (j % 2) * 0.2, 10, 8), cloudMat);
-        s.scale.set(1.5, 0.48, 1.05);
-        s.position.set((j - 1) * 0.4, (j % 2) * 0.09, ((j * 37) % 10) * 0.03);
+        const rad = 0.36 + (j === 1 || j === 2 ? 0.16 : 0);
+        const s = new THREE.Mesh(new THREE.SphereGeometry(rad, 12, 10), cloudMat);
+        s.scale.set(1.38, 0.54, 1.02);
+        s.position.set((j - (count - 1) / 2) * 0.42, (j % 2) * 0.11, ((j * 29) % 7 - 3) * 0.05);
         puff.add(s);
       }
-      const x = -8 + i * 3.1;
-      const z = -4.2 + ((i * 2.3) % 8.4);
-      puff.position.set(x, 2.85 + (i % 3) * 0.26, z);
-      puff.userData.speed = 0.08 + (i % 3) * 0.03;
+      puff.scale.setScalar(cfg.scale);
+      puff.position.set(
+        Math.cos(cfg.angle) * cfg.radius,
+        cfg.y,
+        Math.sin(cfg.angle) * cfg.radius
+      );
+      puff.userData = {
+        angle: cfg.angle,
+        orbitRadius: cfg.radius,
+        baseY: cfg.y,
+        speed: cfg.speed,
+        bobPhase: i * 1.15,
+      };
       this.mapRoot.add(puff);
       this.clouds.push(puff);
     }
@@ -606,55 +1087,93 @@ export class MacedoniaMap3D {
     if (mode === 'morning') {
       this.scene.background.setHex(0xbbe2f7);
       this.scene.fog.color.setHex(0xd8effc);
-      this.sunLight.position.set(13, 10.5, -5);
-      this.sunLight.color.setHex(0xfff0cc);
-      this.sunLight.intensity = 2.25;
+      this.sunLight.position.set(13, 11.5, -5);
+      this.sunLight.color.setHex(0xfff1cf);
+      this.sunLight.intensity = 2.15;
       this.hemiLight.color.setHex(0xe8f6ff);
-      this.hemiLight.groundColor.setHex(0x8ea874);
-      this.hemiLight.intensity = 1.0;
+      this.hemiLight.groundColor.setHex(0x90a875);
+      this.hemiLight.intensity = 0.94;
     } else if (mode === 'sunset') {
-      // Весело златно-прасково зајдисонце (никогаш темно-црно!)
-      this.scene.background.setHex(0xf0b88a);
-      this.scene.fog.color.setHex(0xf5cfa9);
-      this.sunLight.position.set(-12, 9.5, 8);
-      this.sunLight.color.setHex(0xffc978);
-      this.sunLight.intensity = 2.35;
-      this.hemiLight.color.setHex(0xffe0c4);
-      this.hemiLight.groundColor.setHex(0x876e57);
-      this.hemiLight.intensity = 0.92;
+      this.scene.background.setHex(0xf2be8f);
+      this.scene.fog.color.setHex(0xf6d3b0);
+      this.sunLight.position.set(-12, 10, 8);
+      this.sunLight.color.setHex(0xffcb7d);
+      this.sunLight.intensity = 2.25;
+      this.hemiLight.color.setHex(0xffe2c7);
+      this.hemiLight.groundColor.setHex(0x8c7058);
+      this.hemiLight.intensity = 0.9;
     } else {
-      // Сончево лето (основно) — богат контраст меѓу зелени шуми, сенки и снежни врвови
-      this.scene.background.setHex(0x9bd6f7);
+      // Сончев ден — висок контраст и живи играчка-диорама бои
+      this.scene.background.setHex(0x99d6f8);
       this.scene.fog.color.setHex(0xcdebfb);
-      this.sunLight.position.set(10, 14, 7);
-      this.sunLight.color.setHex(0xfff7e6);
-      this.sunLight.intensity = 1.85;
-      this.hemiLight.color.setHex(0xdff3ff);
-      this.hemiLight.groundColor.setHex(0x5d7a4a);
-      this.hemiLight.intensity = 0.76;
+      this.sunLight.position.set(9.5, 14.5, 7);
+      this.sunLight.color.setHex(0xfff8e8);
+      this.sunLight.intensity = 2.02;
+      this.hemiLight.color.setHex(0xe4f5ff);
+      this.hemiLight.groundColor.setHex(0x6d8755);
+      this.hemiLight.intensity = 0.84;
     }
   }
 
-  setCompletedRegions(ids) {
-    this.completedRegions = new Set(ids);
-    for (const [id, marker] of this.landmarks.entries()) {
-      const halo = marker.getObjectByName('completionHalo');
-      if (halo) halo.visible = this.completedRegions.has(id);
+  applyRegionColorBlend(regionId, t) {
+    const cd = this.regionColorData.get(regionId);
+    if (!cd) return;
+    const arr = cd.attr.array;
+    const muted = cd.muted;
+    const vibrant = cd.vibrant;
+    const inv = 1 - t;
+    for (let i = 0; i < arr.length; i++) {
+      arr[i] = muted[i] * inv + vibrant[i] * t;
     }
+    cd.attr.needsUpdate = true;
+  }
+
+  setCompletedRegions(ids) {
+    const nextSet = new Set(ids || []);
+    const isInitial = !this.hasInitializedCompleted;
+    this.hasInitializedCompleted = true;
+
+    for (const reg of REGIONS) {
+      const id = reg.id;
+      const wasDone = this.completedRegions.has(id);
+      const isDone = nextSet.has(id);
+      const cd = this.regionColorData.get(id);
+      if (cd) {
+        cd.target = isDone ? 1 : 0;
+        if (isInitial || this.motionPaused) {
+          cd.current = cd.target;
+          this.applyRegionColorBlend(id, cd.current);
+        }
+      }
+      const marker = this.landmarks.get(id);
+      const halo = marker?.getObjectByName('completionHalo');
+      if (halo) halo.visible = isDone;
+      if (!isInitial && isDone && !wasDone) {
+        this.landmarkPop.set(id, 1.0);
+      }
+    }
+    this.completedRegions = nextSet;
   }
 
   setMotionPaused(paused) {
     this.motionPaused = paused;
+    if (paused && this.lynxHop.active) {
+      this.lynxPos.copy(this.lynxHop.end);
+      if (this.lynxGroup) this.lynxGroup.position.copy(this.lynxPos);
+      this.lynxHop.active = false;
+    }
   }
 
   zoomBy(delta) {
+    this.celebration.active = false;
     this.desiredSpherical.radius = Math.max(
       6.5,
-      Math.min(19.0, this.desiredSpherical.radius + delta)
+      Math.min(21.0, this.desiredSpherical.radius + delta)
     );
   }
 
   focusRegion(regionId) {
+    this.celebration.active = false;
     this.selectedRegionId = regionId;
     if (!regionId) {
       this.resetCamera();
@@ -666,18 +1185,42 @@ export class MacedoniaMap3D {
     this.camDesiredTarget.set(x * 0.62, 0.3, z * 0.62);
     this.desiredSpherical.radius = 9.4;
     this.desiredSpherical.phi = 0.74;
+    this.hopLynxToRegion(regionId);
   }
 
   resetCamera() {
+    this.celebration.active = false;
     this.selectedRegionId = null;
-    this.camDesiredTarget.set(0, 0.2, 0.15);
-    this.desiredSpherical = { theta: 0.06, phi: 0.84, radius: 13.6 };
+    this.camDesiredTarget.set(0, 0.2, 0.05);
+    this.desiredSpherical = { theta: 0.06, phi: DEFAULT_CAM_PHI, radius: DEFAULT_CAM_RADIUS };
+  }
+
+  flyoverCelebration() {
+    this.selectedRegionId = null;
+    if (this.motionPaused) {
+      this.resetCamera();
+      return;
+    }
+    this.celebration.active = true;
+    this.celebration.elapsed = 0;
+    this.celebration.duration = 7.5;
+    this.celebration.startTheta = this.spherical.theta;
+    this.camDesiredTarget.set(0, 0.35, 0.06);
+    this.desiredSpherical.radius = 11.2;
+    this.desiredSpherical.phi = 0.72;
+    // Сите освоени знаменитости весело потскокнуваат при прелетот!
+    for (const reg of REGIONS) {
+      if (this.completedRegions.has(reg.id)) {
+        this.landmarkPop.set(reg.id, 1.0);
+      }
+    }
   }
 
   bindEvents() {
     const el = this.renderer.domElement;
 
     this._onPointerDown = (e) => {
+      this.celebration.active = false;
       this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (this.activePointers.size === 1) {
         this.isDragging = true;
@@ -699,7 +1242,6 @@ export class MacedoniaMap3D {
         this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       }
 
-      // Pinch-to-zoom за таблети и телефони
       if (this.activePointers.size === 2) {
         const pts = Array.from(this.activePointers.values());
         const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
@@ -713,7 +1255,6 @@ export class MacedoniaMap3D {
       if (this.isDragging) {
         const dx = e.clientX - this.prevPointer.x;
         const dy = e.clientY - this.prevPointer.y;
-        // Поголем праг (10px) за детски допир да не се губи кликот
         if (Math.hypot(dx, dy) > 10) this.dragMoved = true;
         this.desiredSpherical.theta -= dx * 0.0062;
         this.desiredSpherical.phi = Math.max(
@@ -799,7 +1340,7 @@ export class MacedoniaMap3D {
     const pins = REGIONS.map((reg) => {
       const { x, z } = lonLatToWorld(reg.center[0], reg.center[1]);
       const lift = this.regionLift.get(reg.id)?.current || 0;
-      const y = getElevation(reg.center[0], reg.center[1]) * ELEV_SCALE + 0.4 + lift;
+      const y = getElevation(reg.center[0], reg.center[1]) * ELEV_SCALE + 0.48 + lift;
       const p = this.projectWorldToScreen(new THREE.Vector3(x, y, z));
       return { id: reg.id, x: p.x, y: p.y, visible: p.visible };
     });
@@ -809,12 +1350,12 @@ export class MacedoniaMap3D {
       width: r.width,
       pts: r.points.map(([lon, lat]) => {
         const { x, z } = lonLatToWorld(lon, lat);
-        const y = getElevation(lon, lat) * ELEV_SCALE + 0.08;
+        const y = getElevation(lon, lat) * ELEV_SCALE + 0.06;
         return this.projectWorldToScreen(new THREE.Vector3(x, y, z));
       }),
     }));
 
-    const peaks = PEAKS.slice(0, 5).map((pk) => {
+    const peaks = PEAKS.map((pk) => {
       const { x, z } = lonLatToWorld(pk.pos[0], pk.pos[1]);
       const y = getElevation(pk.pos[0], pk.pos[1]) * ELEV_SCALE + 0.14;
       const p = this.projectWorldToScreen(new THREE.Vector3(x, y, z));
@@ -826,9 +1367,56 @@ export class MacedoniaMap3D {
       rivers,
       peaks,
       azimuthDeg: (-this.spherical.theta * 180) / Math.PI,
+      radius: this.spherical.radius,
       width: this.container.clientWidth || 960,
       height: this.container.clientHeight || 620,
     });
+  }
+
+  updateLynx(dt) {
+    if (!this.lynxGroup) return;
+    const regionLiftY = this.regionLift.get(this.lynxRegionId)?.current || 0;
+
+    if (this.lynxHop.active && !this.motionPaused) {
+      this.lynxHop.elapsed += dt;
+      const rawT = Math.min(1, this.lynxHop.elapsed / this.lynxHop.duration);
+      // Мазна крива за скок + параболичен лак
+      const t = rawT < 0.5 ? 2 * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 2) / 2;
+      this.lynxPos.lerpVectors(this.lynxHop.start, this.lynxHop.end, t);
+      const arc = 4 * rawT * (1 - rawT) * this.lynxHop.arcHeight;
+      this.lynxGroup.position.set(this.lynxPos.x, this.lynxPos.y + arc + regionLiftY * rawT, this.lynxPos.z);
+
+      // Живо издолжување во скок
+      const stretch = 1 + Math.sin(rawT * Math.PI) * 0.22;
+      const squash = 1 / Math.sqrt(stretch);
+      this.lynxGroup.scale.set(1.05 * squash, 1.05 * stretch, 1.05 * squash);
+
+      if (rawT >= 1) {
+        this.lynxHop.active = false;
+        this.lynxHop.landingBounce = 1.0;
+        this.lynxPos.copy(this.lynxHop.end);
+      }
+    } else {
+      let bounceY = 0;
+      let sx = 1.05;
+      let sy = 1.05;
+      if (this.lynxHop.landingBounce > 0 && !this.motionPaused) {
+        this.lynxHop.landingBounce = Math.max(0, this.lynxHop.landingBounce - dt * 3.2);
+        const b = this.lynxHop.landingBounce;
+        const w = Math.sin(b * Math.PI * 2);
+        sy = 1.05 * (1 - 0.18 * b * Math.cos(b * Math.PI));
+        sx = 1.05 * (1 + 0.12 * b * Math.cos(b * Math.PI));
+        bounceY = Math.max(0, w) * 0.08 * b;
+      } else if (!this.motionPaused) {
+        // Нежно радосно дишење и потскокнување
+        const breath = Math.sin(this.elapsed * 2.8);
+        bounceY = this.celebration.active ? Math.abs(Math.sin(this.elapsed * 6.5)) * 0.28 : (breath * 0.5 + 0.5) * 0.025;
+        const head = this.lynxGroup.getObjectByName('lynxHead');
+        if (head) head.rotation.z = Math.sin(this.elapsed * 2.1) * 0.07;
+      }
+      this.lynxGroup.position.set(this.lynxPos.x, this.lynxPos.y + regionLiftY + bounceY, this.lynxPos.z);
+      this.lynxGroup.scale.set(sx, sy, sx);
+    }
   }
 
   animate() {
@@ -838,6 +1426,21 @@ export class MacedoniaMap3D {
     const dt = Math.min(0.05, this.clock.getDelta());
     if (!this.motionPaused) this.elapsed += dt;
 
+    // Свечен 360° прелет над освоената Македонија
+    if (this.celebration.active && !this.motionPaused) {
+      this.celebration.elapsed += dt;
+      const p = Math.min(1, this.celebration.elapsed / this.celebration.duration);
+      const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      this.desiredSpherical.theta = this.celebration.startTheta + ease * Math.PI * 2;
+      this.desiredSpherical.phi = 0.72 + Math.sin(p * Math.PI * 2) * 0.09;
+      this.desiredSpherical.radius = 11.1 + Math.cos(p * Math.PI * 2) * 0.75;
+      if (p >= 1) {
+        this.celebration.active = false;
+        this.desiredSpherical = { theta: 0.06, phi: DEFAULT_CAM_PHI, radius: DEFAULT_CAM_RADIUS };
+        this.camDesiredTarget.set(0, 0.2, 0.05);
+      }
+    }
+
     const lerp = 1 - Math.exp(-7 * dt);
     this.camTarget.lerp(this.camDesiredTarget, lerp);
     this.spherical.theta += (this.desiredSpherical.theta - this.spherical.theta) * lerp;
@@ -845,8 +1448,8 @@ export class MacedoniaMap3D {
     this.spherical.radius += (this.desiredSpherical.radius - this.spherical.radius) * lerp;
 
     const idleSway =
-      !this.isDragging && !this.motionPaused && !this.selectedRegionId
-        ? Math.sin(this.elapsed * 0.22) * 0.022
+      !this.isDragging && !this.motionPaused && !this.selectedRegionId && !this.celebration.active
+        ? Math.sin(this.elapsed * 0.22) * 0.02
         : 0;
 
     const theta = this.spherical.theta + idleSway;
@@ -859,24 +1462,50 @@ export class MacedoniaMap3D {
     );
     this.camera.lookAt(this.camTarget);
 
+    // Анимирани блескави езера
     if (this.waterTex && !this.motionPaused) {
-      this.waterTex.offset.x = (this.elapsed * 0.04) % 1;
-      this.waterTex.offset.y = (this.elapsed * 0.025) % 1;
+      this.waterTex.offset.x = (this.elapsed * 0.045) % 1;
+      this.waterTex.offset.y = (this.elapsed * 0.028) % 1;
     }
-
     if (!this.motionPaused) {
-      for (const c of this.clouds) {
-        c.position.x += c.userData.speed * dt;
-        if (c.position.x > 11.5) c.position.x = -11.5;
+      for (const wm of this.waterMeshes) {
+        wm.mesh.position.y = wm.baseY + Math.sin(this.elapsed * 1.9 + wm.phase) * 0.005;
+      }
+      for (const sp of this.lakeSparkles) {
+        const pulse = Math.pow(Math.max(0, Math.sin(this.elapsed * 2.6 + sp.phase)), 4);
+        sp.mesh.material.opacity = 0.12 + pulse * 0.88;
+        const sc = 0.55 + pulse * 0.85;
+        sp.mesh.scale.set(sc, 0.3, sc);
+        sp.mesh.rotation.y = this.elapsed * 1.4;
       }
     }
 
+    // Нежно кружење на високите бели облаци околу надворешното небо
+    if (!this.motionPaused) {
+      for (const c of this.clouds) {
+        c.userData.angle += c.userData.speed * dt;
+        c.position.x = Math.cos(c.userData.angle) * c.userData.orbitRadius;
+        c.position.z = Math.sin(c.userData.angle) * c.userData.orbitRadius;
+        c.position.y = c.userData.baseY + Math.sin(this.elapsed * 0.7 + c.userData.bobPhase) * 0.12;
+      }
+    }
+
+    // Состојба на 8-те кралства (боја, издигање, дебела граница, знаменце и ѕвезда)
     for (const reg of REGIONS) {
       const isHovered = this.hoveredRegionId === reg.id;
       const isSelected = this.selectedRegionId === reg.id;
       const isDone = this.completedRegions.has(reg.id);
+
+      // Мазен расцвет од нежна пастелна во полна жива боја кога регионот ќе се освои
+      const cd = this.regionColorData.get(reg.id);
+      if (cd && Math.abs(cd.current - cd.target) > 0.004) {
+        cd.current += (cd.target - cd.current) * Math.min(1, dt * 4.5);
+        if (Math.abs(cd.current - cd.target) <= 0.005) cd.current = cd.target;
+        this.applyRegionColorBlend(reg.id, cd.current);
+      }
+
       const liftState = this.regionLift.get(reg.id);
-      liftState.target = isSelected ? 0.28 : isHovered ? 0.18 : 0;
+      liftState.target = isSelected ? 0.24 : isHovered ? 0.15 : 0;
       liftState.current += (liftState.target - liftState.current) * (1 - Math.exp(-10 * dt));
 
       const group = this.regionGroups.get(reg.id);
@@ -886,32 +1515,58 @@ export class MacedoniaMap3D {
       const border = this.regionBorderLines.get(reg.id);
       if (isSelected) {
         mesh.material.emissive.setHex(0xb87e14);
-        mesh.material.emissiveIntensity = 0.22;
-        border.material.color.setHex(0xffe17d);
-        border.material.opacity = 1.0;
+        mesh.material.emissiveIntensity = 0.18;
+        border.material.color.setHex(0xffe57f);
+        border.material.emissive.setHex(0xd48e08);
+        border.material.emissiveIntensity = 0.35;
       } else if (isHovered) {
         mesh.material.emissive.setHex(0x8c6316);
-        mesh.material.emissiveIntensity = 0.16;
+        mesh.material.emissiveIntensity = 0.12;
         border.material.color.setHex(0xfff1b0);
-        border.material.opacity = 0.95;
+        border.material.emissive.setHex(0xb87d14);
+        border.material.emissiveIntensity = 0.22;
       } else if (isDone) {
-        mesh.material.emissive.setHex(0x3a6e22);
-        mesh.material.emissiveIntensity = 0.08;
-        border.material.color.setHex(0xffd66b);
-        border.material.opacity = 0.85;
+        mesh.material.emissive.setHex(0x2e5e18);
+        mesh.material.emissiveIntensity = 0.06;
+        border.material.color.setHex(0xffd75e);
+        border.material.emissive.setHex(0x9e6900);
+        border.material.emissiveIntensity = 0.2;
       } else {
         mesh.material.emissive.setHex(0x000000);
         mesh.material.emissiveIntensity = 0;
-        border.material.color.setHex(0xffffff);
-        border.material.opacity = 0.58;
+        border.material.color.setHex(0xfff9ec);
+        border.material.emissive.setHex(0x000000);
+        border.material.emissiveIntensity = 0;
       }
 
       const marker = this.landmarks.get(reg.id);
-      const halo = marker?.getObjectByName('completionHalo');
-      if (halo && halo.visible && !this.motionPaused) {
-        halo.rotation.y = this.elapsed * 1.3;
+      if (marker) {
+        let pop = this.landmarkPop.get(reg.id) || 0;
+        if (pop > 0 && !this.motionPaused) {
+          pop = Math.max(0, pop - dt * 1.6);
+          this.landmarkPop.set(reg.id, pop);
+          const bump = 1 + Math.sin(pop * Math.PI) * 0.32;
+          marker.scale.setScalar(1.55 * bump);
+        } else {
+          marker.scale.setScalar(1.55);
+        }
+
+        const halo = marker.getObjectByName('completionHalo');
+        if (halo && halo.visible && !this.motionPaused) {
+          const star = halo.getObjectByName('spinningStar');
+          if (star) {
+            star.rotation.y = this.elapsed * 2.1;
+            star.position.y = 0.46 + Math.sin(this.elapsed * 3.1) * 0.032;
+          }
+          const pennant = halo.getObjectByName('flagPennant');
+          if (pennant) {
+            pennant.rotation.y = Math.sin(this.elapsed * 4.4 + reg.id.length) * 0.26;
+          }
+        }
       }
     }
+
+    this.updateLynx(dt);
 
     this.renderer.render(this.scene, this.camera);
     this.emitProjection();
