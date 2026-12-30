@@ -74,6 +74,8 @@ function formatHUDHTML(value) {
     .replace(/\[heart\]|❤️|❤/g, HUD_SVG_HEART)
     .replace(/\[empty\]|🤍/g, HUD_SVG_HEART_EMPTY)
     .replace(/\[target\]|🟢/g, HUD_SVG_TARGET)
+    .replace(/\[pearl\]/g, '<span class="hud-pearl"></span>')
+    .replace(/\[track:(\d+)\]/g, '<span class="hud-track"><i style="width:$1%"></i></span>')
     .replace(/\[clock\]|⏱️|⏱/g, HUD_SVG_CLOCK);
 }
 
@@ -184,6 +186,7 @@ export class GameManager {
     if (this.resultOverlay) this.resultOverlay.hidden = true;
     if (this.countdownOverlay) this.countdownOverlay.hidden = true;
 
+    this.dialog.classList.toggle('is-immersive', Boolean(region.game.immersive));
     if (!this.dialog.open) {
       this.dialog.showModal();
     }
@@ -200,6 +203,7 @@ export class GameManager {
       if (this.hudStatus) {
         this.hudStatus.textContent = 'Прочитај го упатството и кликни „Почни игра!“ кога си подготвен/а.';
       }
+      if (region.game.immersive) this.startInstance(region);
       if (this.startOverlay) this.startOverlay.hidden = false;
       requestAnimationFrame(() => this.startBtn?.focus());
     } else {
@@ -215,8 +219,22 @@ export class GameManager {
     if (this.countdownOverlay) this.countdownOverlay.hidden = true;
   }
 
+  // Full-screen games are already on screen behind the countdown; the others are created after it
+  beginOrStart(region) {
+    if (region.game.immersive && this.activeInstance) {
+      if (this.countdownOverlay) this.countdownOverlay.hidden = true;
+      this.activeInstance.begin();
+    } else {
+      this.startInstance(region);
+      this.activeInstance?.begin?.();
+    }
+  }
+
   runCountdownThenStart(region) {
-    this.cleanup();
+    const ready = region.game.immersive && this.activeInstance && this.resultOverlay?.hidden;
+    if (ready) this.clearCountdownTimers();
+    else if (region.game.immersive) this.startInstance(region);
+    else this.cleanup();
     if (this.startOverlay) this.startOverlay.hidden = true;
     if (this.resultOverlay) this.resultOverlay.hidden = true;
 
@@ -227,7 +245,7 @@ export class GameManager {
 
     if (prefersReduced || !this.countdownOverlay || !this.countdownNumber) {
       sound.playGo();
-      this.startInstance(region);
+      this.beginOrStart(region);
       return;
     }
 
@@ -264,7 +282,7 @@ export class GameManager {
     const startId = setTimeout(() => {
       if (!this.dialog.open || this.currentRegion !== region) return;
       if (this.countdownOverlay) this.countdownOverlay.hidden = true;
-      this.startInstance(region);
+      this.beginOrStart(region);
     }, steps.length * BEAT_MS);
     this.countdownTimers.push(startId);
   }

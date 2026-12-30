@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#f3e7cf}</style><script type="module">
+import * as THREE from 'three';
+import { LANDMARKS, model, buildLynx, boatParts, softEnvironment, kaneoParts } from '/src/world/kit.js';
+const r=new THREE.WebGLRenderer({antialias:true});r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);r.shadowMap.enabled=true;r.toneMapping=THREE.NeutralToneMapping;
+const s=new THREE.Scene();s.background=new THREE.Color('#f3e7cf');s.environment=softEnvironment(r);s.environmentIntensity=.55;
+const l=new THREE.DirectionalLight('#ffe9c4',3);l.position.set(-6,9,6);l.castShadow=true;Object.assign(l.shadow.camera,{left:-9,right:9,top:9,bottom:-9});l.shadow.mapSize.set(2048,2048);s.add(l);
+const f=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshStandardMaterial({color:'#9cc35c'}));f.rotation.x=-Math.PI/2;f.receiveShadow=true;s.add(f);
+const list=[...Object.values(LANDMARKS).map(p=>model(p())),buildLynx(),model(boatParts())];
+list.forEach((m,i)=>{m.position.set((i%5-2)*3,0,(i/5|0)*3.2-1.6);if(i==8)m.scale.setScalar(1.7);s.add(m)});
+console.log('tris',JSON.stringify(list.map(m=>m.geometry?m.geometry.attributes.position.count/3|0:0)));
+const c=new THREE.PerspectiveCamera(28,innerWidth/innerHeight,.1,100);c.position.set(0,11,15);c.lookAt(0,.3,.2);r.render(s,c);window.done=1;
+</script>

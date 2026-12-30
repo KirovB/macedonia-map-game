@@ -8,9 +8,11 @@ import '@fontsource/nunito/latin-600.css';
 import '@fontsource/nunito/latin-700.css';
 import '@fontsource/nunito/latin-800.css';
 import './style.css';
+import './look.css';
 import { REGIONS } from './data/regions.js';
 import { MacedoniaMap3D } from './map/Map3D.js';
-import { LiveSVGOverlay, TopographicSVGMap } from './map/MapSVGOverlay.js';
+import { MapLabels } from './map/MapLabels.js';
+import { TopographicSVGMap } from './map/MapSVGOverlay.js';
 import { getRegionEmblemSVG, getMascotSVG, getIconSVG } from './map/regionEmblems.js';
 import { GameManager } from './games/GameManager.js';
 import { sound } from './audio/soundEngine.js';
@@ -75,7 +77,7 @@ let pendingFlyover = false;
 
 // DOM елементи
 const map3DHost = document.getElementById('map-3d-container');
-const svgOverlayEl = document.getElementById('map-svg-overlay');
+const svgOverlayEl = document.getElementById('map-labels');
 const svgAtlasHost = document.getElementById('map-svg-atlas');
 const mode3DBtn = document.getElementById('mode-3d-btn');
 const modeSVGBtn = document.getElementById('mode-svg-btn');
@@ -332,7 +334,7 @@ syncAgeButtons();
 // ============================================================================
 // ИНСТАНЦИ НА 3D КАРТАТА, SVG OVERLAY И 2D АТЛАСОТ
 // ============================================================================
-const liveOverlay = new LiveSVGOverlay(svgOverlayEl, {
+const liveOverlay = new MapLabels(svgOverlayEl, {
   onSelectRegion: (id) => selectRegion(id, true),
   onHoverRegion: (id) => setHover(id),
 });
@@ -342,12 +344,27 @@ const topoAtlas = new TopographicSVGMap(svgAtlasHost, {
   onHoverRegion: (id) => setHover(id),
 });
 
+// Колку од екранот покриваат лентата и панелот (картата се центрира во слободниот дел)
+function mapInsets() {
+  const map = map3DHost.getBoundingClientRect();
+  const bar = document.querySelector('.top-bar').getBoundingClientRect();
+  const panel = document.querySelector('.inspector-panel').getBoundingClientRect();
+  const side = panel.left > map.width * 0.4;
+  return {
+    top: Math.max(0, bar.bottom - map.top) + 4,
+    left: 0,
+    right: side ? map.right - panel.left : 0,
+    bottom: side ? 10 : Math.max(0, map.bottom - panel.top) + 34,
+  };
+}
+
 let map3D = null;
 try {
   map3D = new MacedoniaMap3D(map3DHost, {
     onHoverRegion: (id) => setHover(id),
     onSelectRegion: (id) => selectRegion(id, false),
     onProjectionUpdate: (proj) => liveOverlay.updateProjection(proj),
+    getInsets: mapInsets,
   });
 } catch (err) {
   console.warn('WebGL не е достапен, премин во Рамна карта:', err);
@@ -398,6 +415,7 @@ const gameManager = new GameManager(document.getElementById('game-dialog'), {
     }
   },
   onClose: () => {
+    map3D?.setPaused(false);
     document.title = 'Авантура низ Македонија — 3D Карта и 8 Детски Игри';
     if (pendingFlyover) {
       pendingFlyover = false;
@@ -716,6 +734,7 @@ playRegionBtn.addEventListener('click', () => {
   stopSpeech();
   sound.playClick();
   document.title = `${reg.game.title} | Авантура низ Македонија`;
+  map3D?.setPaused(true);
   gameManager.open(reg, { ageGroup });
 });
 
