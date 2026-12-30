@@ -57,7 +57,7 @@ export function createHud(host) {
     <div class="od-pops" aria-hidden="true"></div>
     <div class="od-coach" hidden></div>
     <div class="od-mission" hidden></div>
-    <div class="od-flash"></div>
+    <div class="od-flash"></div><div class="od-hurt"></div>
     <button type="button" class="od-pause" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
     <div class="od-card-wrap" hidden></div>
     <div class="od-paused" hidden><div><h2>Пауза</h2><button type="button" class="od-resume"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>Продолжи</button><button type="button" class="od-sound"></button></div></div>`;
@@ -99,6 +99,8 @@ export function createHud(host) {
       const a = s.animate([{ transform: `translate(${x}px,${y}px) scale(1.2)` }, { transform: `translate(${r.left - o.left + r.width / 2}px,${r.top - o.top + r.height / 2}px) scale(.6)` }], { duration: 450, easing: 'cubic-bezier(.5,-.3,.7,1)' });
       a.onfinish = a.oncancel = () => { flying--; s.remove(); };
     },
+    /** The lost heart breaks and the screen edge turns red. */
+    hurt() { const h = $('.od-hearts'), lost = h.querySelector('span:not(.on)'); lost?.classList.add('lost'); h.classList.add('shake'); later(() => h.classList.remove('shake'), 700); const e = $('.od-hurt'); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); },
     math(q) { const e = $('.od-math'); e.hidden = !q; el.classList.toggle('has-math', Boolean(q)); if (q) e.innerHTML = `<div><small>Влези во вистинската порта</small><b>${q.text.includes('?') ? q.text : `${q.text} = ?`}</b></div><div class="od-opts">${q.choices.map((c) => `<i>${c}</i>`).join('')}</div>`; },
     explain(html, ok) { const e = $('.od-explain'); e.hidden = false; e.className = `od-explain ${ok ? 'ok' : 'no'}`; e.innerHTML = html; const id = ++toastId; later(() => { if (id === toastId) e.hidden = true; }, ok ? 1300 : 3400); },
     toast(text, ms = 2200) { const e = $('.od-toast'); e.hidden = false; e.textContent = text; e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); const id = (e._id = (e._id || 0) + 1); later(() => { if (e._id === id) e.hidden = true; }, ms); },

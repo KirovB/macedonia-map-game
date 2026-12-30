@@ -36,7 +36,7 @@ export function buildLevel(hard, rain) {
   const station = (id) => { d += 32; stations.push({ id, d }); d += 24; lane = 1; };
 
   // 1. calm morning, one new thing at a time
-  P.line(); P.rock(); P.snake(); d += 14; P.rock(); P.power('magnet'); gate();
+  P.line(); P.rock(); P.snake(); d += 18; P.rock(); P.rock(); P.power('magnet'); gate();
   P.rope(); P.pair(); P.fish(); P.ramp(); gate();
   station('bay');
   // 2. busy bay in front of the town

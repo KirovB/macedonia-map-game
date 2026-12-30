@@ -39,6 +39,8 @@ export function lonLatToSvg(lon, lat) {
 export const REGIONS = [
   {
     id: 'skopski',
+    play: 'Мост',
+    paint: '#f2a08c',
     name: 'Скопски крај',
     shortName: 'Скопје',
     capital: 'Скопје',
@@ -70,6 +72,8 @@ export const REGIONS = [
   },
   {
     id: 'jugozapaden',
+    play: 'Кајче',
+    paint: '#8fd0ea',
     name: 'Охридски крај',
     shortName: 'Охрид',
     capital: 'Охрид',
@@ -104,6 +108,8 @@ export const REGIONS = [
   },
   {
     id: 'pelagoniski',
+    play: 'Мозаик',
+    paint: '#f5cf74',
     name: 'Пелагониски крај',
     shortName: 'Битола',
     capital: 'Битола',
@@ -135,6 +141,8 @@ export const REGIONS = [
   },
   {
     id: 'poloski',
+    play: 'Скии',
+    paint: '#dfe9f3',
     name: 'Полошки крај',
     shortName: 'Тетово',
     capital: 'Тетово',
@@ -166,6 +174,8 @@ export const REGIONS = [
   },
   {
     id: 'vardarski',
+    play: 'Грозје',
+    paint: '#c9a5dd',
     name: 'Вардарски крај',
     shortName: 'Велес и Кавадарци',
     capital: 'Велес / Кавадарци',
@@ -197,6 +207,8 @@ export const REGIONS = [
   },
   {
     id: 'istocen',
+    play: 'Ориз',
+    paint: '#b9dc7a',
     name: 'Источен крај',
     shortName: 'Штип и Кочани',
     capital: 'Штип / Кочани',
@@ -228,11 +240,48 @@ export const REGIONS = [
   },
   {
     id: 'jugoistocen',
-    name: 'Југоисточен крај',
-    shortName: 'Струмица и Дојран',
-    capital: 'Струмица / Дојран',
-    cities: ['Струмица', 'Дојран', 'Гевгелија', 'Радовиш'],
-    center: [22.62, 41.42],
+    play: 'Градина',
+    paint: '#8fd3a0',
+    name: 'Струмички крај',
+    shortName: 'Струмица',
+    capital: 'Струмица',
+    cities: ['Струмица', 'Радовиш'],
+    center: [22.6, 41.52],
+    elevationLabel: 'Беласица (2.029 м)',
+    landmark: 'Струмичко Поле',
+    accent: '#3f9a4c',
+    tint: [0.40, 0.74, 0.62],
+    dioramaColor: [0.27, 0.82, 0.68],
+    shortFact: 'Струмичкото Поле е полно со градини. Тука растат домати, пиперки и лубеници!',
+    stickerName: 'Златна пиперка',
+    mascotLine: 'Струмичкото Поле е полно со градини. Тука растат домати, пиперки и лубеници!',
+    funFact:
+      'Во близина на Струмица се наоѓа Смоларскиот водопад — висок дури 39,5 метри, опкружен со 100-годишни букови дрвја!',
+    description:
+      'Топлиот сончев југоисток со планината Беласица, високиот Смоларски водопад и плодното Струмичко Поле.',
+    game: {
+      id: 'strumica-farm',
+      title: 'Струмичка градина',
+      subtitle: 'Сади, полевај и бери',
+      badge: 'Градина',
+      timed: true,
+      immersive: true,
+      ownHud: true,
+      instant: true,
+      instructions: 'Посади, полеј и набери што сака купувачот!',
+      controls: 'Допри или влечи преку земјата. Семе: 1, 2, 3',
+    },
+    polygon: null,
+  },
+  {
+    id: 'dojran',
+    play: 'Риби',
+    paint: '#7fd0cc',
+    name: 'Дојран',
+    shortName: 'Дојран',
+    capital: 'Дојран',
+    cities: ['Дојран', 'Гевгелија'],
+    center: [22.6, 41.23],
     elevationLabel: 'Беласица (2.029 м)',
     landmark: 'Дојранско Езеро и Смоларски водопад',
     accent: '#239980',
@@ -242,9 +291,9 @@ export const REGIONS = [
     stickerName: 'Златна дојранска рипка',
     mascotLine: 'На Дојранско Езеро рибарите со векови ловат риба заедно со пријателски водни птици!',
     funFact:
-      'Во близина на Струмица се наоѓа Смоларскиот водопад — висок дури 39,5 метри, опкружен со 100-годишни букови дрвја!',
+      'Дојранските рибари ловат со мандри: огради од трска што ја собираат рибата. Им помагаат и водните птици!',
     description:
-      'Топлиот сончев југоисток со планината Беласица, високиот Смоларски водопад и Дојранското Езеро.',
+      'Малото топло Дојранско Езеро со трска, птици и рибарски куќички.',
     game: {
       id: 'southeast-dojran',
       title: 'Рибар на Дојранско Езеро',
@@ -259,6 +308,8 @@ export const REGIONS = [
   },
   {
     id: 'severoistocen',
+    play: 'Сонце',
+    paint: '#f7b777',
     name: 'Североисточен крај',
     shortName: 'Куманово и Кратово',
     capital: 'Куманово / Кратово',
@@ -291,7 +342,20 @@ export const REGIONS = [
 ];
 
 // Езера поставени удобно и длабоко во нивните котлини (никогаш надвор од рабовите!)
+// Dojran and Strumica share one statistical region; the map cuts it in two at this latitude
+const CUT = 41.35;
+function clip(poly, south) {
+  const out = [], inside = (p) => (p[1] < CUT) === south;
+  poly.forEach((a, i) => {
+    const b = poly[(i + 1) % poly.length];
+    if (inside(a)) out.push(a);
+    if (inside(a) !== inside(b)) out.push([a[0] + ((b[0] - a[0]) * (CUT - a[1])) / (b[1] - a[1]), CUT]);
+  });
+  return out;
+}
 for (const r of REGIONS) r.polygon = REGION_POLYGONS[r.id];
+REGIONS.find((r) => r.id === 'dojran').polygon = clip(REGION_POLYGONS.jugoistocen, true);
+REGIONS.find((r) => r.id === 'jugoistocen').polygon = clip(REGION_POLYGONS.jugoistocen, false);
 
 export const LAKES = [
   {

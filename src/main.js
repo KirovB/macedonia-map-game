@@ -66,7 +66,10 @@ function safeSave(key, value) {
 const progress = safeLoadJSON(STORAGE_KEY, {});
 let ageGroup = safeLoadString(AGE_STORAGE_KEY, '6-8') === '9-12' ? '9-12' : '6-8';
 let certChildName = safeLoadString(CERT_NAME_KEY, '');
-let selectedRegionId = 'skopski';
+let selectedRegionId = null;
+// the fishing game used to belong to the whole south-east; its stars move with it to Dojran
+if (progress.jugoistocen && !progress.dojran && !safeLoadString('makedonija-karta-split-v1', '')) { progress.dojran = progress.jugoistocen; delete progress.jugoistocen; safeSave(STORAGE_KEY, progress); }
+safeSave('makedonija-karta-split-v1', '1');
 let hoveredRegionId = null;
 let viewMode = '3d';
 let motionPaused = false;
@@ -346,16 +349,8 @@ const topoAtlas = new TopographicSVGMap(svgAtlasHost, {
 
 // Колку од екранот покриваат лентата и панелот (картата се центрира во слободниот дел)
 function mapInsets() {
-  const map = map3DHost.getBoundingClientRect();
-  const bar = document.querySelector('.top-bar').getBoundingClientRect();
-  const panel = document.querySelector('.inspector-panel').getBoundingClientRect();
-  const side = panel.left > map.width * 0.4;
-  return {
-    top: Math.max(0, bar.bottom - map.top) + 4,
-    left: 0,
-    right: side ? map.right - panel.left : 0,
-    bottom: side ? 10 : Math.max(0, map.bottom - panel.top) + 34,
-  };
+  const low = map3DHost.clientHeight < 520;
+  return { top: low ? 34 : 66, left: 0, right: 0, bottom: low ? 26 : 74 };
 }
 
 let map3D = null;
@@ -399,10 +394,10 @@ const gameManager = new GameManager(document.getElementById('game-dialog'), {
       pendingFlyover = true;
       map3D?.flyoverCelebration?.();
       setMascotMessage(
-        'УРАА! Ги освои сите 8 краишта! Отвори го Пасошот за твојата Диплома за печатење!',
+        'УРАА! Ги освои сите 9 краишта! Отвори го Пасошот за твојата Диплома за печатење!',
         'cheer'
       );
-      announce('Честитки! Ги освои сите 8 краишта и ја отклучи Дипломата во Пасошот!');
+      announce('Честитки! Ги освои сите 9 краишта и ја отклучи Дипломата во Пасошот!');
       if (prevCompletedCount < REGIONS.length) {
         renderPassport();
       }
@@ -416,7 +411,7 @@ const gameManager = new GameManager(document.getElementById('game-dialog'), {
   },
   onClose: () => {
     map3D?.setPaused(false);
-    document.title = 'Авантура низ Македонија — 3D Карта и 8 Детски Игри';
+    document.title = 'Авантура низ Македонија — 3D Карта и 9 Детски Игри';
     if (pendingFlyover) {
       pendingFlyover = false;
       map3D?.flyoverCelebration?.();
@@ -438,8 +433,16 @@ function setHover(id) {
 
 function selectRegion(id, alsoFocus3D = true) {
   const reg = REGIONS.find((r) => r.id === id);
-  if (!reg) return;
+  if (!reg) {
+    selectedRegionId = null;
+    document.body.classList.remove('has-game');
+    liveOverlay.setState(null, null);
+    topoAtlas.setState(null, null);
+    return;
+  }
+  if (id === selectedRegionId) { playRegionBtn.click(); return; } // a second tap plays
   selectedRegionId = id;
+  document.body.classList.add('has-game');
   stopSpeech();
 
   if (typeof sound.playHop === 'function') {
@@ -472,8 +475,8 @@ function renderRegionDetail(id) {
   const st = progress[reg.id]?.stars || 0;
 
   detailEmblem.innerHTML = getRegionEmblemSVG(reg.id);
-  detailRegionName.textContent = reg.name;
-  detailCities.textContent = reg.cities.join(' · ');
+  detailRegionName.textContent = reg.game.title;
+  detailCities.textContent = reg.shortName;
   detailFactLine.textContent = reg.shortFact || reg.mascotLine;
   detailGameBadge.textContent = reg.game.badge;
   detailStars.innerHTML = renderStarsMarkup(st, 3);
@@ -642,8 +645,8 @@ function setViewMode(mode) {
   const hintEl = document.querySelector('.map-hint');
   if (hintEl) {
     hintEl.textContent = is3D
-      ? 'Врти ја картата · Допри град за игра!'
-      : 'Рамна карта · Допри крај за игра!';
+      ? 'Избери игра!'
+      : 'Избери игра!';
   }
 
   if (is3D && map3D) {
@@ -740,7 +743,7 @@ playRegionBtn.addEventListener('click', () => {
 
 // Почеток
 setMascotMessage(
-  'Здраво, истражувачу! Јас сум Рисче! Избери град на картата и освој ги сите 8 налепници!',
+  'Здраво, истражувачу! Јас сум Рисче! Избери град на картата и освој ги сите 9 налепници!',
   'wave'
 );
 refreshProgressUI();

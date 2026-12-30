@@ -122,7 +122,7 @@ export function createOhridPearlGame(container, { onFinish, ageGroup = '6-8' }) 
   let pearls = 0, beads = 0, taken = 0, hearts = HEARTS, mult = 1, streak = 0, hits = 0, repairs = 0;
   let safe = 0, cheer = 0, shake = 0, sad = 0, combo = 0, power = null, stop = 0, gate = null, smart = 0, asked = 0, dead = false, boost = 0;
   let currentQ = null, buffered = 0, spray = 0, pops = 0, popN = 0, popT = 0;
-  let rewards = REWARDS.filter((r) => oldTotal >= r.at).length, headYaw = 0, hurt = 0, right = 0, paused = false;
+  let rewards = REWARDS.filter((r) => oldTotal >= r.at).length, headYaw = 0, hurt = 0, spin = 0, right = 0, paused = false;
   const told = {};
   const tell = (k, text, ms) => { if (!told[k]) { told[k] = 1; hud.toast(text, ms); } };
   hud.hearts(hearts, HEARTS);
@@ -154,7 +154,7 @@ export function createOhridPearlGame(container, { onFinish, ageGroup = '6-8' }) 
     hud.pearls(pearls, beads);
     if (Math.floor(beads / 10) > before) {
       hud.necklace();
-      if (hearts < HEARTS) { hearts++; hud.hearts(hearts, HEARTS); hud.pop('Срце!', ...screen(x, 2.6, -dist), 'big'); sound.playCoin(); }
+      sound.playCoin();
     }
     const r = REWARDS.filter((q) => oldTotal + pearls >= q.at).length;
     if (r > rewards) { rewards = r; wear(oldTotal + pearls); save(); hud.pop(`Ново: ${REWARDS[r - 1].name}!`, ...screen(x, 3, -dist), 'big'); sound.playPerfect(); cheer = 1.5; burst(x, 1.5, -dist, PARTY, 36, 1.5, 1.3); }
@@ -265,14 +265,20 @@ export function createOhridPearlGame(container, { onFinish, ageGroup = '6-8' }) 
   }
 
   function hit(it) {
-    if (safe > 0 || power?.kind === 'trout') { if (power?.kind === 'trout') knock(it); return; }
+    if (safe > 0 || power?.kind === 'trout') { if (power?.kind === 'trout') { knock(it); sound.playThud(); hud.pop('Трас!', ...screen(x, 2.6, -dist), 'big'); burst(it.x, 0.8, -it.d, ['#d6c5a8', '#b9a58c', '#ffffff'], 20, 1.5, 1.6); } return; }
     knock(it);
     sound.playThud(); sound.playSplash?.();
     if (power?.kind === 'bubble') { power = null; hud.power(null); safe = 1.2; hud.pop('Меурот те спаси!', ...screen(x, 2.5, -dist)); burst(x, 1, -dist, ['#dff6ff', '#9fd8ff'], 24, 1.2); return; }
-    hits++; hearts--; streak = 0; combo = 0; safe = hurt = 2; shake = 1; sad = 1.2; speed *= 0.35;
+    hits++; hearts--; streak = 0; combo = 0; safe = hurt = 2; shake = 1.6; sad = 1.4; speed *= 0.08; spin = 1; boost = 0;
     if (mult > 1) { mult--; hud.mult(mult); }
     hud.hearts(hearts, HEARTS);
-    hud.flash('#ff8a72');
+    hud.hurt();
+    hud.pop('Удар!', ...screen(x, 2.6, -dist), 'big hit');
+    // some pearls fall out, but never so many that an opened boat part is lost
+    const floor = Math.max(0, (REWARDS[rewards - 1]?.at || 0) - oldTotal), lost = Math.min(10, Math.max(0, pearls - floor));
+    pearls -= lost;
+    hud.pearls(pearls, beads);
+    burst(x, 1, -dist, ['#fff6ea', '#ffd3df', '#cfeef5'], 8 + lost, 1.7, 2);
     burst(x, 0.5, -dist - 1, WATER, 26, 1.3);
     if (hearts <= 0) repair();
   }
@@ -413,6 +419,7 @@ export function createOhridPearlGame(container, { onFinish, ageGroup = '6-8' }) 
     boat.position.set(x, y + Math.sin(t * 1.9) * 0.05, bz);
     const s = jump ? (dist - jump.d) / jump.len : 0;
     boat.rotation.set((jump ? (0.5 - s) * (jump.big ? 0.75 : 0.6) : Math.sin(t * 1.7) * 0.03 + speed * 0.004), clamp(-vx * 0.032, -0.5, 0.5), clamp(-vx * 0.03, -0.45, 0.45) + Math.sin(t * 1.5) * 0.025 + Math.sin(t * 24) * 0.12 * sad * (safe > 0 ? 1 : 0));
+    if (spin > 0) { spin = Math.max(0, spin - dt * 1.15); boat.rotation.y += (1 - (1 - spin) ** 2) * Math.PI * 2; }
     if (jump?.big) boat.rotation.y += Math.sin(s * Math.PI) * 0.35;
     hull.scale.set(1 + squash * 0.35, 1 - squash * 0.6, 1 + squash * 0.35);
     hurt = Math.max(0, hurt - dt);

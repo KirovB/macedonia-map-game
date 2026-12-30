@@ -1,21 +1,26 @@
-// The map as a handcrafted miniature: real terrain, painted land, instanced forests and towns, eight landmarks.
+// The map as a handcrafted miniature: real terrain, painted land, one calm colour and one big toy per game.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { REGIONS, lonLatToWorld, pointInPolygon } from '../data/regions.js';
-import { REGION_ORDER, LANDMARK_POS, OUTLINE, LAKE_POLYGONS, LAKE_LEVEL, TREES, HOUSES } from '../data/geo.js';
+import { REGION_ORDER as BASE_ORDER, LANDMARK_POS as BASE_POS, OUTLINE, LAKE_POLYGONS, LAKE_LEVEL, TREES } from '../data/geo.js';
 import { land, around, gridGeometryData } from './landHeights.js';
 import {
-  LANDMARKS, PAL, model, part, box, cyl, cone, ball, pineParts, roundTreeParts, houseParts, cloudMesh, boatParts, buildLynx, softEnvironment, toyMaterial,
+  model, pineParts, roundTreeParts, cloudMesh, buildLynx, softEnvironment, toyMaterial,
 } from '../world/kit.js';
+import { propParts } from './gameProps.js';
 import landUrl from '../assets/map/land.webp';
 import aroundUrl from '../assets/map/around.webp';
 import regionsUrl from '../assets/map/regions.png';
 
 const BASE_Y = -0.36; // level of the pale land around the country
-const LANDMARK_SCALE = 0.6;
-const LYNX_SCALE = 0.7;
+const REGION_ORDER = [...BASE_ORDER, 'dojran']; // Dojran is the southern part of the south-east
+const LANDMARK_POS = { ...BASE_POS, jugoistocen: [22.72, 41.6], dojran: [22.42, 41.23], jugozapaden: [20.9, 41.2], pelagoniski: [21.36, 41.1], poloski: [20.95, 42.0], vardarski: [21.95, 41.5], istocen: [22.45, 41.99], severoistocen: [21.99, 42.16], skopski: [21.46, 41.93] };
+const LANDMARK_SCALE = 0.66;
+const LYNX_SCALE = 0.78;
 const FOV = 30;
 const HOME = { theta: 0, phi: 0.72 };
+
+function REGIONS_COLORS() { return REGION_ORDER.map((id) => new THREE.Color(REGIONS.find((r) => r.id === id).paint)); }
 
 const LIGHT = {
   noon: { bg: '#f6ead2', sun: '#ffe8c2', sunI: 3.1, pos: [-7, 10.5, 5], env: 0.62 },
@@ -48,9 +53,9 @@ export class MacedoniaMap3D {
     this.uni = {
       uRegions: { value: null }, uRegionsSoft: { value: null },
       uSel: { value: -1 }, uHov: { value: -1 }, uSelAmt: { value: 0 }, uTime: { value: 0 },
-      uDone: { value: new Float32Array(8) }, uBg: { value: new THREE.Color() },
+      uDone: { value: new Float32Array(9) }, uCol: { value: REGIONS_COLORS() }, uBg: { value: new THREE.Color() },
     };
-    this.doneTarget = new Float32Array(8);
+    this.doneTarget = new Float32Array(9);
     this.celebration = { active: false, t: 0 };
     this.lynxHop = { active: false, t: 0, from: new THREE.Vector3(), to: new THREE.Vector3(), dur: 0.8, land: 0 };
 
@@ -124,22 +129,24 @@ export class MacedoniaMap3D {
     const mat = new THREE.MeshStandardMaterial({ map: this.loadTexture(landUrl), alphaTest: 0.5, roughness: 0.88 });
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, this.uni);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPlan;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlan = position.xz;');
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
           uniform sampler2D uRegions; uniform sampler2D uRegionsSoft;
-          uniform float uSel, uHov, uSelAmt, uTime; uniform float uDone[8];
+          uniform float uSel, uHov, uSelAmt, uTime; uniform float uDone[9]; uniform vec3 uCol[9]; varying vec2 vPlan;
           float gGlow = 0.0;`)
         .replace('#include <map_fragment>', `#include <map_fragment>
           float rid = floor(texture2D(uRegions, vMapUv).r * 255.0 / 28.0 + 0.5) - 1.0;
           float bd = texture2D(uRegionsSoft, vMapUv).g * 32.0;
-          float done = 0.0;
-          for (int i = 0; i < 8; i++) if (abs(rid - float(i)) < 0.5) done = uDone[i];
+          if (abs(rid - 6.0) < 0.5) { float cut = vPlan.y - 1.612 - 0.07 * sin(vPlan.x * 3.0); if (cut > 0.0) rid = 8.0; bd = min(bd, abs(cut) * 60.0); }
+          float done = 0.0; vec3 paint = vec3(0.8);
+          for (int i = 0; i < 9; i++) if (abs(rid - float(i)) < 0.5) { done = uDone[i]; paint = uCol[i]; }
           float isSel = step(abs(rid - uSel), 0.5) * uSelAmt;
           float isHov = step(abs(rid - uHov), 0.5);
           vec3 col = diffuseColor.rgb;
           float lum = dot(col, vec3(0.3, 0.59, 0.11));
-          col = mix(vec3(lum), col, 0.9 + 0.22 * done);
-          col *= 1.0 + 0.09 * done + 0.10 * isHov + 0.14 * isSel - 0.10 * uSelAmt * (1.0 - isSel);
+          col = mix(col, paint * (0.8 + 0.55 * lum), 0.9); // one calm colour per game
+          col *= 1.0 + 0.10 * isHov + 0.14 * isSel - 0.10 * uSelAmt * (1.0 - isSel);
           float line = 1.0 - smoothstep(2.0, 4.2, bd);
           col = mix(col, vec3(1.0, 0.93, 0.76), line * 0.86);
           float inner = isSel * (1.0 - smoothstep(3.0, 15.0, bd));
@@ -212,7 +219,7 @@ export class MacedoniaMap3D {
         .replace('#include <common>', '#include <common>\nvarying vec2 vPlan; uniform vec3 uBg;')
         .replace('#include <dithering_fragment>', `#include <dithering_fragment>
           float fr = smoothstep(0.66, 0.97, length(vPlan / vec2(9.6, 8.0)));
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, uBg, 0.22 + 0.78 * fr);`);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, uBg, 0.72 + 0.28 * fr);`);
     };
     const m = new THREE.Mesh(geo, mat);
     m.receiveShadow = true;
@@ -257,9 +264,9 @@ export class MacedoniaMap3D {
     const marks = Object.values(LANDMARK_POS).map(([lon, lat]) => lonLatToWorld(lon, lat));
     const crowded = (lon, lat) => {
       const p = lonLatToWorld(lon, lat);
-      return marks.some((m) => { const r = Math.hypot(p.x - m.x, p.z - m.z); return r < 0.66 || (r < 0.95 && p.z > m.z + 0.2); });
+      return marks.some((m) => { const r = Math.hypot(p.x - m.x, p.z - m.z); return r < 0.95 || (r < 1.3 && p.z > m.z + 0.2); });
     };
-    const step = this.lite ? 12 : 6;
+    const step = this.lite ? 60 : 36;
     for (let i = 0; i < TREES.length; i += step) {
       if (crowded(TREES[i], TREES[i + 1])) continue;
       const alt = TREES[i + 2] * 10;
@@ -282,23 +289,6 @@ export class MacedoniaMap3D {
       m.receiveShadow = true;
       this.root.add(m);
     }
-    const roofs = [PAL.roof, '#dd7a4a', PAL.roofDark];
-    const byRoof = roofs.map(() => []);
-    for (let i = 0; i < HOUSES.length; i += 3) if (!crowded(HOUSES[i], HOUSES[i + 1])) byRoof[Math.floor(HOUSES[i + 2] * 2.99)].push([HOUSES[i], HOUSES[i + 1], HOUSES[i + 2]]);
-    byRoof.forEach((list, r) => {
-      const m = new THREE.InstancedMesh(mergeGeometries(houseParts(r === 1 ? '#fdebc8' : PAL.white, roofs[r])), toyMaterial(), list.length);
-      list.forEach(([lon, lat, j], i) => {
-        const p = lonLatToWorld(lon, lat);
-        d.position.set(p.x, land.at(lon, lat) - 0.004, p.z);
-        d.rotation.set(0, Math.floor(j * 40) * 0.785 + 0.2, 0);
-        d.scale.setScalar(0.082 + ((j * 13) % 1) * 0.03);
-        d.updateMatrix();
-        m.setMatrixAt(i, d.matrix);
-      });
-      m.castShadow = true;
-      m.receiveShadow = true;
-      this.root.add(m);
-    });
   }
 
   buildLandmarks() {
@@ -313,7 +303,7 @@ export class MacedoniaMap3D {
       const g = new THREE.Group();
       g.position.set(p.x, land.at(lon, lat) - 0.004, p.z);
       g.scale.setScalar(LANDMARK_SCALE);
-      g.add(model(LANDMARKS[reg.id]()));
+      g.add(model(propParts(reg.id, reg.accent)));
       const award = new THREE.Mesh(starGeo, starMat);
       award.position.y = 2.7;
       award.castShadow = true;
@@ -326,7 +316,7 @@ export class MacedoniaMap3D {
     }
     this.lynx = buildLynx();
     this.lynx.scale.setScalar(LYNX_SCALE);
-    this.lynx.position.copy(this.lynxSpot('skopski'));
+    this.lynx.position.copy(this.lynxSpot('vardarski'));
     this.lynx.rotation.y = 0.2;
     this.root.add(this.lynx);
   }
@@ -335,7 +325,7 @@ export class MacedoniaMap3D {
     const c = this.landmarks.get(id).position;
     const reg = REGIONS.find((r) => r.id === id);
     let best = null;
-    for (const [dx, dz] of [[0.72, 0.3], [-0.72, 0.3], [0.45, 0.62], [-0.45, 0.62], [0.75, -0.1], [-0.75, -0.1]]) {
+    for (const [dx, dz] of [[0.98, 0.2], [-0.98, 0.2], [0.85, -0.35], [-0.85, -0.35], [0.7, 0.85], [-0.7, 0.85]]) {
       const [lon, lat] = this.worldToLonLat(c.x + dx, c.z + dz);
       if (!pointInPolygon(lon, lat, reg.polygon)) continue;
       if (Object.values(LAKE_POLYGONS).some((l) => pointInPolygon(lon, lat, l))) continue;
@@ -352,9 +342,9 @@ export class MacedoniaMap3D {
     return [(x - o.x) / (u.x - o.x), (z - o.z) / (u.z - o.z)];
   }
 
-  // Small living details: clouds with shadows, a balloon, a boat on Lake Ohrid, birds
+  // A few clouds, nothing that competes with the games
   buildLife() {
-    [[-6.6, 2.5, -2.4, 0.85], [5.9, 2.7, -3.3, 1.0], [-2.2, 2.9, -4.3, 0.8], [7.0, 2.4, 1.2, 0.72], [-6.9, 2.2, 3.4, 0.7]].forEach(([x, y, z, s], i) => {
+    [[-6.9, 2.3, -2.6, 0.8], [6.4, 2.5, -3.5, 0.9], [7.2, 2.2, 2.6, 0.7]].forEach(([x, y, z, s], i) => {
       const c = cloudMesh(i * 2.1);
       c.position.set(x, y, z);
       c.scale.setScalar(s);
@@ -364,30 +354,6 @@ export class MacedoniaMap3D {
       this.root.add(c);
       this.clouds.push(c);
     });
-    const env = [];
-    for (let i = 0; i < 12; i++) {
-      const g = new THREE.SphereGeometry(0.34, 4, 18, (i / 12) * Math.PI * 2, Math.PI / 6);
-      g.scale(1, 1.18, 1);
-      env.push(part(g, i % 2 ? PAL.gold : PAL.red, [0, 0.62, 0]));
-    }
-    env.push(part(cone(0.17, 0.24, 14), PAL.red, [0, 0.2, 0], [Math.PI, 0, 0]), part(box(0.13, 0.1, 0.13, 0.02), PAL.wood, [0, -0.06, 0]));
-    for (const [x, z] of [[-0.05, -0.05], [0.05, -0.05], [-0.05, 0.05], [0.05, 0.05]]) env.push(part(cyl(0.006, 0.006, 0.16, 4), PAL.woodDark, [x, 0.05, z]));
-    this.balloon = model(env);
-    this.balloon.scale.setScalar(0.85);
-    this.root.add(this.balloon);
-    this.boat = model([boatParts(), part(cyl(0.03, 0.03, 1.5, 6), PAL.woodDark, [0, 1.0, -0.2]), part(new THREE.CylinderGeometry(0.9, 0.9, 1.1, 10, 1, true, 0, 0.9), PAL.white, [-0.45, 1.15, -0.75])], new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide }));
-    this.boat.scale.setScalar(0.12);
-    this.root.add(this.boat);
-    this.birds = [];
-    for (let i = 0; i < 5; i++) {
-      const wing = (s) => { const w = new THREE.Mesh(part(box(0.14, 0.012, 0.05, 0.005), '#5b4a42', [s * 0.07, 0, 0]), toyMaterial()); w.castShadow = true; return w; };
-      const b = new THREE.Group();
-      const l = wing(-1), r = wing(1);
-      b.add(l, r);
-      b.userData = { l, r, i };
-      this.root.add(b);
-      this.birds.push(b);
-    }
   }
 
   applyTimeOfDay(mode) {
@@ -432,9 +398,10 @@ export class MacedoniaMap3D {
     this.selectedRegionId = id;
     this.uni.uSel.value = REGION_ORDER.indexOf(id);
     const p = this.landmarks.get(id).position;
-    this.want.target.set(p.x * 0.8, 0.35, p.z * 0.8 + 0.1);
-    this.want.radius = this.home.radius * (this.portrait ? 0.62 : 0.6);
-    this.want.phi = 0.86;
+    // a small nod towards the game; the whole map stays on screen
+    this.want.target.set(p.x * 0.12, 0.1, p.z * 0.12 + 0.12);
+    this.want.radius = this.home.radius * 0.95;
+    this.want.phi = this.home.phi;
     this.want.theta = -p.x * 0.022;
     this.hopTo(id);
   }
@@ -507,7 +474,8 @@ export class MacedoniaMap3D {
       if (this.isDragging && !this.moved) {
         setPointer(e);
         const hit = this.pickRegion();
-        if (hit) { this.focusRegion(hit); this.onSelectRegion(hit); }
+        if (hit) this.focusRegion(hit); else this.resetCamera();
+        this.onSelectRegion(hit);
       }
       this.isDragging = false;
       this.pinch = null;
@@ -534,7 +502,7 @@ export class MacedoniaMap3D {
     const hit = new THREE.Vector3();
     let near = null;
     for (const [id, g] of this.landmarks) {
-      box3.setFromCenterAndSize(new THREE.Vector3(g.position.x, g.position.y + 0.5, g.position.z), new THREE.Vector3(1.0, 1.0, 0.8));
+      box3.setFromCenterAndSize(new THREE.Vector3(g.position.x, g.position.y + 0.5, g.position.z), new THREE.Vector3(1.5, 1.2, 1.3));
       if (this.raycaster.ray.intersectBox(box3, hit)) { const q = hit.distanceTo(o); if (!near || q < near.q) near = { id, q }; }
     }
     if (near) return near.id;
@@ -602,7 +570,7 @@ export class MacedoniaMap3D {
   emitProjection() {
     const v = new THREE.Vector3();
     this.onProjectionUpdate({
-      pins: REGIONS.map((r) => { const c = this.landmarks.get(r.id).position; return { id: r.id, ...this.project(v.set(c.x, c.y, c.z + 0.5)) }; }),
+      pins: REGIONS.map((r) => { const c = this.landmarks.get(r.id).position; return { id: r.id, ...this.project(v.set(c.x, c.y, c.z + 0.82)) }; }),
       width: this.container.clientWidth,
       height: this.container.clientHeight,
     });
@@ -636,7 +604,7 @@ export class MacedoniaMap3D {
 
     const sel = this.selectedRegionId ? 1 : 0;
     this.uni.uSelAmt.value += (sel - this.uni.uSelAmt.value) * Math.min(1, dt * 6);
-    for (let i = 0; i < 8; i++) this.uni.uDone.value[i] += (this.doneTarget[i] - this.uni.uDone.value[i]) * Math.min(1, dt * 2);
+    for (let i = 0; i < 9; i++) this.uni.uDone.value[i] += (this.doneTarget[i] - this.uni.uDone.value[i]) * Math.min(1, dt * 2);
 
     for (const [id, g] of this.landmarks) {
       let p = this.pop.get(id);
@@ -677,19 +645,6 @@ export class MacedoniaMap3D {
     for (const c of this.clouds) {
       c.position.x = c.userData.x + Math.sin(t * 0.06 + c.userData.i) * 0.9;
       c.position.y = c.userData.y + Math.sin(t * 0.5 + c.userData.i * 2) * 0.06;
-    }
-    this.balloon.position.set(1.6 + Math.sin(t * 0.07) * 1.6, 1.75 + Math.sin(t * 0.4) * 0.08, 2.5 + Math.cos(t * 0.05) * 0.4);
-    this.balloon.rotation.y = t * 0.12;
-    const o = lonLatToWorld(20.72, 41.045), a = t * 0.12;
-    this.boat.position.set(o.x + Math.cos(a) * 0.12, LAKE_LEVEL.ohrid + 0.0, o.z + Math.sin(a) * 0.42);
-    this.boat.rotation.set(0, -a, Math.sin(t * 1.7) * 0.06);
-    for (const b of this.birds) {
-      const q = t * 0.16 + (b.userData.i % 2 ? 0.05 : 0) - b.userData.i * 0.045;
-      b.position.set(Math.cos(q) * (3.1 + b.userData.i * 0.12), 1.7 + Math.sin(t + b.userData.i) * 0.05, Math.sin(q) * 2.1 - 0.4);
-      b.rotation.y = -q + Math.PI;
-      const f = Math.sin(t * 9 + b.userData.i) * 0.55;
-      b.userData.l.rotation.z = -f;
-      b.userData.r.rotation.z = f;
     }
   }
 

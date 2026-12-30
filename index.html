@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Авантура низ Македонија — 3D Карта и 8 Детски Игри</title>
+  <title>Авантура низ Македонија — 3D Карта и 9 Детски Игри</title>
   <link
     rel="icon"
     type="image/svg+xml"
@@ -11,7 +11,7 @@
   />
   <meta
     name="description"
-    content="Сончева интерактивна 3D и анимирана SVG карта на Македонија за деца со 8 забавни регионални игри, водичот Рисче, гласовно читање и пасош со налепници."
+    content="Сончева интерактивна 3D и анимирана SVG карта на Македонија за деца со 9 забавни регионални игри, водичот Рисче, гласовно читање и пасош со налепници."
   />
 </head>
 <body>
@@ -38,33 +38,23 @@
     </div>
 
     <!-- Херојска 8-слот лента за Пасошот со налепници -->
-    <div id="passport-strip" class="passport-hero" role="region" aria-label="Пасош со 8 налепници">
+    <div id="passport-strip" class="passport-hero" role="region" aria-label="Пасош со 9 налепници">
       <button type="button" id="passport-open-btn" class="passport-trigger">
         <span class="icon-slot" data-icon="passport"></span>
         <span class="passport-trigger-label">Пасош</span>
-        <strong id="completed-count" class="passport-count">0/8</strong>
+        <strong id="completed-count" class="passport-count">0/9</strong>
       </button>
 
-      <div id="header-passport-slots" class="passport-slots" role="group" aria-label="8 слотови за налепници"></div>
+      <div id="header-passport-slots" class="passport-slots" role="group" aria-label="9 слотови за налепници"></div>
 
       <span id="total-stars" class="stars-pill" aria-label="Вкупно освоени ѕвезди">
         <span class="icon-slot" data-icon="star"></span>
-        <span id="total-stars-num">0/24</span>
+        <span id="total-stars-num">0/27</span>
       </span>
     </div>
 
     <!-- Компактни алатки: 3D/2D + Родителски поставки -->
     <div class="header-actions" role="toolbar" aria-label="Контроли на картата">
-      <div class="segmented" role="group" aria-label="Избор на карта">
-        <button type="button" id="mode-3d-btn" class="seg-btn is-active" aria-pressed="true" aria-label="3D Карта" title="3D Карта">
-          <span class="icon-slot" data-icon="map3d"></span>
-          <span class="seg-label">3D</span>
-        </button>
-        <button type="button" id="mode-svg-btn" class="seg-btn" aria-pressed="false" aria-label="2D Рамна карта" title="2D Рамна карта">
-          <span class="icon-slot" data-icon="map2d"></span>
-          <span class="seg-label">2D</span>
-        </button>
-      </div>
 
       <button
         type="button"
@@ -94,6 +84,19 @@
               9–12 год. <small>Предизвик</small>
             </button>
           </div>
+        </div>
+
+        <div class="popover-section"><span class="popover-label">Карта</span>
+      <div class="segmented" role="group" aria-label="Избор на карта">
+        <button type="button" id="mode-3d-btn" class="seg-btn is-active" aria-pressed="true" aria-label="3D Карта" title="3D Карта">
+          <span class="icon-slot" data-icon="map3d"></span>
+          <span class="seg-label">3D</span>
+        </button>
+        <button type="button" id="mode-svg-btn" class="seg-btn" aria-pressed="false" aria-label="2D Рамна карта" title="2D Рамна карта">
+          <span class="icon-slot" data-icon="map2d"></span>
+          <span class="seg-label">2D</span>
+        </button>
+      </div>
         </div>
 
         <div id="parent-light-section" class="popover-section">
@@ -150,7 +153,7 @@
       </div>
 
       <div class="map-hint" aria-hidden="true">
-        Врти ја картата · Допри град за игра!
+        Избери игра!
       </div>
     </section>
 
@@ -209,7 +212,7 @@
     </aside>
   </main>
 
-  <!-- Нативен пристапен дијалог за сите 8 регионални игри (точен ID договор со GameManager.js) -->
+  <!-- Нативен пристапен дијалог за сите 9 регионални игри (точен ID договор со GameManager.js) -->
   <dialog id="game-dialog" class="game-dialog" closedby="any" aria-labelledby="game-dialog-title">
     <div class="dialog-shell">
       <header class="dialog-header">
@@ -301,7 +304,7 @@
             <span class="icon-slot" data-icon="passport"></span>
             Пасош со налепници
           </h1>
-          <p class="dialog-sub">Освој ги сите 8 краишта за да добиеш Диплома за Голем Истражувач!</p>
+          <p class="dialog-sub">Освој ги сите 9 краишта за да добиеш Диплома за Голем Истражувач!</p>
         </div>
         <form method="dialog">
           <button type="submit" class="btn-close" aria-label="Затвори пасош">
@@ -314,7 +317,7 @@
       <div class="passport-body">
         <div id="passport-grand-banner" class="grand-banner" hidden>
           <span class="icon-slot" data-icon="sparkle"></span>
-          <strong>ЧЕСТИТКИ! Ти си Голем Истражувач на Македонија!</strong> Ги собра сите 8 налепници!
+          <strong>ЧЕСТИТКИ! Ти си Голем Истражувач на Македонија!</strong> Ги собра сите 9 налепници!
         </div>
 
         <!-- Отклучена Диплома за печатење со име на кирилица (видлива по освоени 8/8 краишта) -->
@@ -354,7 +357,7 @@
               <p class="cert-lead">Оваа диплома свечено му се доделува на</p>
               <p id="cert-name-preview" class="cert-recipient">Млад Истражувач</p>
               <p class="cert-body">
-                за успешно истражување на сите 8 краишта на Македонија и освоени сите 8 пасошки налепници!
+                за успешно истражување на сите 9 краишта на Македонија и освоени сите 9 пасошки налепници!
               </p>
 
               <div id="cert-emblems-row" class="cert-emblems-row"></div>

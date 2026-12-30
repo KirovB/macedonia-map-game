@@ -10,6 +10,7 @@ import { createVardarHarvestGame } from './vardarHarvestGame.js';
 import { createEastRiceGame } from './eastRiceGame.js';
 import { createSoutheastDojranGame } from './southeastDojranGame.js';
 import { createNortheastKokinoGame } from './northeastKokinoGame.js';
+import { createStrumicaFarmGame } from './strumicaFarmGame.js';
 import { getRegionEmblemSVG, getMascotSVG } from '../map/regionEmblems.js';
 import { sound } from '../audio/soundEngine.js';
 
@@ -21,6 +22,7 @@ const GAME_FACTORIES = {
   'vardar-harvest': createVardarHarvestGame,
   'east-rice': createEastRiceGame,
   'southeast-dojran': createSoutheastDojranGame,
+  'strumica-farm': createStrumicaFarmGame,
   'northeast-kokino': createNortheastKokinoGame,
 };
 

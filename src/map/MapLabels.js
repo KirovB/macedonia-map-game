@@ -9,8 +9,7 @@ export class MapLabels {
       b.type = 'button';
       b.className = 'map-label';
       b.style.setProperty('--accent', reg.accent);
-      const [first, second] = reg.shortName.split(' и ');
-      b.innerHTML = `<span class="map-label-name">${first}${second ? `<span class="map-label-more"> и ${second}</span>` : ''}</span><span class="map-label-stars" aria-hidden="true"></span>`;
+      b.innerHTML = `<span class="map-label-name">${reg.play}</span><span class="map-label-stars" aria-hidden="true"></span>`;
       b.addEventListener('click', () => onSelectRegion(reg.id));
       b.addEventListener('pointerenter', () => onHoverRegion(reg.id));
       b.addEventListener('pointerleave', () => onHoverRegion(null));
@@ -32,7 +31,7 @@ export class MapLabels {
       b.classList.toggle('is-won', st > 0);
       b.querySelector('.map-label-stars').textContent = '★'.repeat(st);
       const reg = REGIONS.find((r) => r.id === id);
-      b.setAttribute('aria-label', st ? `${reg.name}, ${st} од 3 ѕвезди` : reg.name);
+      b.setAttribute('aria-label', st ? `${reg.play}, ${reg.shortName}, ${st} од 3 ѕвезди` : `${reg.play}, ${reg.shortName}`);
     }
     this.measure();
   }

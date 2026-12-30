@@ -489,6 +489,18 @@ export function getRegionEmblemSVG(regionId) {
 
     case 'jugoistocen':
       return `
+        <svg class="emblem-svg" viewBox="0 0 120 76" role="img" aria-label="Налепница — Струмичка градина">
+          <rect width="120" height="76" rx="10" fill="#bfe9f5"/>
+          <circle cx="98" cy="17" r="9" fill="#ffd24c"/>
+          <path d="M0 48 Q 60 36, 120 48 V66 a10 10 0 0 1-10 10 H10 A10 10 0 0 1 0 66Z" fill="#8a5a38"/>
+          <path d="M6 60 Q 60 50, 114 60 M8 70 Q 60 61, 112 70" stroke="#6d4327" stroke-width="2.5" fill="none"/>
+          <ellipse cx="29" cy="46" rx="20" ry="16" fill="#3f9a4c"/><path d="M20 33q-5 13 0 26M29 30v32M38 33q5 13 0 26" stroke="#8fd06a" stroke-width="3.5" fill="none"/>
+          <circle cx="64" cy="47" r="14" fill="#e23b2e"/><path d="M64 36l-8-4 6-1 2-6 2 6 6 1z" fill="#4f9a38"/>
+          <path d="M84 40c0-8 22-8 22 0 0 13-6 23-11 23s-11-10-11-23Z" fill="#f0a51e"/><path d="M95 35v-8" stroke="#4f9a38" stroke-width="4" stroke-linecap="round"/>
+        </svg>`;
+
+    case 'dojran':
+      return `
         <svg class="emblem-svg" viewBox="0 0 120 76" role="img" aria-label="Налепница — Дојранско Езеро и рипка">
           <rect width="120" height="76" rx="10" fill="#aee8f7"/>
           <rect y="48" width="120" height="28" fill="#1fa89c"/>

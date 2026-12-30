@@ -1,15 +1,16 @@
 # Авантура низ Македонија! (Macedonia Interactive 3D & SVG Kids Map)
 
-An interactive, kid-friendly (ages 6–12) **3D Three.js Toy Diorama + animated SVG** map of North Macedonia in **Macedonian Cyrillic**, where each of the 8 regions has its own playable mini-game, animated SVG emblem, cultural fun facts, voice read-aloud (`Слушни`), and collectible Sticker Passport.
+An interactive, kid-friendly (ages 6–12) **3D Three.js Toy Diorama + animated SVG** map of North Macedonia in **Macedonian Cyrillic**, where each of the 9 places has its own playable mini-game, animated SVG emblem, cultural fun facts, voice read-aloud (`Слушни`), and collectible Sticker Passport.
 
 ## Features
 
-- **3D Miniature Map (`src/map/Map3D.js`, `src/map/landHeights.js`)**: Real terrain, real borders for all 8 regions, thick raised puzzle borders, 3-layer earth skirts, sunken animated lakes (Ohrid, Prespa, Dojran), 3D landmarks with completion flags, hopping 3D Balkan lynx mascot (`Рисче`), and progress-board color bloom.
+- **3D Miniature Map (`src/map/Map3D.js`, `src/map/landHeights.js`)**: Real terrain, real borders for all 8 regions, thick raised puzzle borders, 3-layer earth skirts, sunken animated lakes (Ohrid, Prespa, Dojran), one big toy per game (`src/map/gameProps.js`) and one calm colour per region, hopping 3D Balkan lynx mascot (`Рисче`), and progress-board color bloom.
 - **2D Animated SVG Atlas (`src/map/MapSVGOverlay.js`)**: Toggleable 2D vector map with saturated kingdom fills, colored pill pins, golden laurels, and smooth animated Bezier rivers.
-- **Kid-First UI & Accessibility (`index.html`, `src/style.css`, `src/main.js`)**: Inlined Cyrillic `Nunito` typography, single-row header with an 8-slot visual Sticker Passport, `⚙️` Parent Settings popover (age difficulty **6–8 / 9–12**, lighting, sound, motion pause), `speechSynthesis` Macedonian read-aloud, native accessible `<dialog>` modals, and a printable Cyrillic Explorer Certificate when all 8 regions are completed.
-- **8 Regional Mini-Games (`src/games/`)**:
+- **Kid-First UI & Accessibility (`index.html`, `src/style.css`, `src/main.js`)**: Inlined Cyrillic `Nunito` typography, single-row header with an Sticker Passport, `⚙️` Parent Settings popover (age difficulty **6–8 / 9–12**, lighting, sound, motion pause), `speechSynthesis` Macedonian read-aloud, native accessible `<dialog>` modals, and a printable Cyrillic Explorer Certificate when all 9 are completed.
+- **9 Regional Mini-Games (`src/games/`)**:
   1. **Скопски крај** — *Градител на Камениот Мост* (`skopjeBridgeGame.js`): 3/4-angle 3D horizontal Stone Bridge arch builder over the Vardar River.
   2. **Охридски крај** — *Ловец на Охридски Бисери* (`ohridPearlGame.js`): three-lane boat trip from the Bay of Bones past the old town to Kaneo, with jumps, power-ups, answer gates (maths adapts to the child), questions at each stop and a pearl collection, one mission per trip, boat parts unlocked with pearls (`rewards.js`) and a night trip every second time. Parts live in `src/games/ohrid/`.
+  - **Струмица** — *Струмичка градина* (`strumicaFarmGame.js`): farm and market stall; swipe to plant, water and harvest, work out how many vegetables each buyer wants, chase crows, earn helpers with coins. Strumica and Dojran share one statistical region; `regions.js` cuts it in two.
   3. **Пелагониски крај** — *Мозаикот на Хераклеја* (`pelagonijaMosaicGame.js`): Animated SVG ancient mosaic restoration puzzle with hints.
   4. **Полошки крај** — *Спуст од Шар Планина* (`pologSkiGame.js`): 3D alpine ski slalom on Popova Šapka.
   5. **Вардарски крај** — *Берба во Тиквешија* (`vardarHarvestGame.js`): 3D sunny grape harvest in Tikveš.

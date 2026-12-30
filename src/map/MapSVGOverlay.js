@@ -1,7 +1,7 @@
 // Светли, сончеви и анимирани SVG картографски слоеви (3D преклоп + 2D Рамна диорама-карта)
 // Јасни не-преклопувачки пил-ознаки, златни венчиња за освоените краишта, мазни брановидни реки и 44×44 зони за допир.
 
-import { REGIONS, LAKES, RIVERS, PEAKS, lonLatToSvg } from '../data/regions.js';
+import { REGIONS, LAKES, RIVERS, lonLatToSvg } from '../data/regions.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -307,23 +307,6 @@ export class TopographicSVGMap {
       );
     }
 
-    // Главни врвови — само оние со чист простор (>= 82px од секој град, 0 преклопување!)
-    const cityPoints = REGIONS.map((r) => lonLatToSvg(r.center[0], r.center[1]));
-    const peaksG = el('g', { 'aria-hidden': 'true', opacity: '0.9' }, svg);
-    for (const pk of PEAKS) {
-      const p = lonLatToSvg(pk.pos[0], pk.pos[1]);
-      const crowdsCity = cityPoints.some((cp) => Math.hypot(cp.x - p.x, cp.y - p.y) < 82);
-      if (crowdsCity) continue;
-      const g = el('g', { transform: `translate(${p.x.toFixed(1)}, ${p.y.toFixed(1)})` }, peaksG);
-      el('polygon', { points: '0,-6.5 5.8,4 -5.8,4', fill: '#ffffff', stroke: '#2c485c', 'stroke-width': '1.3' }, g);
-      const t = el(
-        'text',
-        { x: '9', y: '4', fill: '#1e3342', 'font-size': '12', 'font-weight': '700', class: 'light-halo-text' },
-        g
-      );
-      t.textContent = pk.name;
-    }
-
     // Шарени заоблени пил-ознаки (ист топол стил како 3D картата, наместо празни кругови!)
     const labelsG = el('g', { 'pointer-events': 'none' }, svg);
     for (const reg of REGIONS) {
@@ -345,7 +328,7 @@ export class TopographicSVGMap {
       );
       const dot = el('circle', { r: '3.6', fill: reg.accent }, g);
 
-      const baseWidth = Math.max(84, reg.shortName.length * 8.6 + 26);
+      const baseWidth = Math.max(84, reg.play.length * 8.6 + 26);
       const pillW = Math.round(baseWidth);
       // Центрирај ја пил-етикетата над точката и заштити ги левиот/десниот раб на 1000px viewBox
       let pillX = -pillW / 2;
@@ -382,7 +365,7 @@ export class TopographicSVGMap {
         },
         labelG
       );
-      text.textContent = reg.shortName;
+      text.textContent = reg.play;
 
       const badgeStar = el(
         'text',

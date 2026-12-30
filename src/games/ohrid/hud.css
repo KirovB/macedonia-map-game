@@ -122,6 +122,13 @@
 .is-own-hud .star-pop.is-earned { animation: od-stamp 0.38s backwards cubic-bezier(0.2, 1.6, 0.4, 1); }
 .is-own-hud .star-pop:nth-child(1) { animation-delay: 0.2s !important; } .is-own-hud .star-pop:nth-child(2) { animation-delay: 0.55s !important; } .is-own-hud .star-pop:nth-child(3) { animation-delay: 0.9s !important; }
 @keyframes od-stamp { from { opacity: 0; transform: scale(2.4) rotate(-25deg); } }
+.od-hurt { position: absolute; inset: 0; opacity: 0; box-shadow: inset 0 0 130px 45px #e2301c; }
+.od-hurt.go { animation: od-hurt 0.9s ease-out; }
+.od-hearts.shake { animation: od-shake 0.18s 4; background: #ffd9d0; }
+.od-hearts .lost svg { overflow: visible; animation: od-lost 0.8s ease-in; }
+.od-pops .hit { color: #ff6a52; -webkit-text-stroke-color: #fff; }
+@keyframes od-hurt { from { opacity: 0.95; } to { opacity: 0; } }
+@keyframes od-lost { 0% { transform: scale(2.6); filter: hue-rotate(0) brightness(0.75) sepia(1) saturate(9) hue-rotate(-30deg); } 40% { transform: scale(2.2) rotate(18deg); } 100% { transform: translateY(26px) scale(0.6) rotate(50deg); opacity: 0; } }
 @media (min-width: 761px) { .is-own-hud .start-card { margin-left: 36vw; max-width: min(560px, 58vw); } }
 @media (min-width: 761px) and (max-width: 1100px) and (min-height: 461px) { .od-route { left: 57%; width: 27vw; } }
 @media (min-width: 761px) { .od-toast { left: 18px; translate: none; max-width: 32vw; } }
