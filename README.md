@@ -9,7 +9,7 @@ An interactive, kid-friendly (ages 6–12) **3D Three.js Toy Diorama + animated 
 - **Kid-First UI & Accessibility (`index.html`, `src/style.css`, `src/main.js`)**: Inlined Cyrillic `Nunito` typography, single-row header with an 8-slot visual Sticker Passport, `⚙️` Parent Settings popover (age difficulty **6–8 / 9–12**, lighting, sound, motion pause), `speechSynthesis` Macedonian read-aloud, native accessible `<dialog>` modals, and a printable Cyrillic Explorer Certificate when all 8 regions are completed.
 - **8 Regional Mini-Games (`src/games/`)**:
   1. **Скопски крај** — *Градител на Камениот Мост* (`skopjeBridgeGame.js`): 3/4-angle 3D horizontal Stone Bridge arch builder over the Vardar River.
-  2. **Охридски крај** — *Ловец на Охридски Бисери* (`ohridPearlGame.js`): 3D wooden boat pearl collection on Lake Ohrid.
+  2. **Охридски крај** — *Ловец на Охридски Бисери* (`ohridPearlGame.js`): three-lane boat trip from the Bay of Bones past the old town to Kaneo, with jumps, power-ups, answer gates (maths adapts to the child), questions at each stop and a pearl collection. Parts live in `src/games/ohrid/`.
   3. **Пелагониски крај** — *Мозаикот на Хераклеја* (`pelagonijaMosaicGame.js`): Animated SVG ancient mosaic restoration puzzle with hints.
   4. **Полошки крај** — *Спуст од Шар Планина* (`pologSkiGame.js`): 3D alpine ski slalom on Popova Šapka.
   5. **Вардарски крај** — *Берба во Тиквешија* (`vardarHarvestGame.js`): 3D sunny grape harvest in Tikveš.

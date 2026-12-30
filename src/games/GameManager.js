@@ -187,6 +187,7 @@ export class GameManager {
     if (this.countdownOverlay) this.countdownOverlay.hidden = true;
 
     this.dialog.classList.toggle('is-immersive', Boolean(region.game.immersive));
+    this.dialog.classList.toggle('is-own-hud', Boolean(region.game.ownHud));
     if (!this.dialog.open) {
       this.dialog.showModal();
     }
@@ -329,7 +330,7 @@ export class GameManager {
           }
         }
       },
-      onFinish: ({ won, score, stars, summary }) => {
+      onFinish: ({ won, score, stars, summary, detailsHTML = '' }) => {
         if (this.resultTitle) {
           this.resultTitle.textContent = won
             ? 'Браво, истражувачу! 🎉'
@@ -353,7 +354,11 @@ export class GameManager {
           this.resultStars.setAttribute('aria-label', `${stars} од 3 ѕвезди`);
         }
 
-        if (this.resultSummary) this.resultSummary.textContent = summary;
+        if (this.resultSummary) {
+          this.resultSummary.textContent = summary;
+          this.resultDetails ??= this.resultSummary.insertAdjacentElement('afterend', document.createElement('div'));
+          this.resultDetails.innerHTML = detailsHTML; // written by the game itself, never by a player
+        }
 
         if (won) {
           this.spawnConfetti();
