@@ -162,6 +162,24 @@ export function getIconSVG(name) {
         <path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8Z" fill="currentColor" stroke="none"/>
       </svg>`;
 
+    case 'heart':
+      return `<svg ${base}>
+        <path d="M12 20.4c-.3 0-.6-.1-.85-.32C6.4 16.05 3.5 13.2 3.5 9.45A4.75 4.75 0 0 1 8.25 4.7c1.6 0 3.05.78 3.75 2.05.7-1.27 2.15-2.05 3.75-2.05a4.75 4.75 0 0 1 4.75 4.75c0 3.75-2.9 6.6-7.65 10.63-.25.22-.55.32-.85.32Z" fill="#e0523c" stroke="#ad3421" stroke-width="1.8"/>
+        <path d="M7.8 8.3c.4-.9 1.2-1.4 2.1-1.5" stroke="#ffffff" stroke-width="1.6" opacity="0.72"/>
+      </svg>`;
+
+    case 'heartEmpty':
+      return `<svg ${base}>
+        <path d="M12 20.4c-.3 0-.6-.1-.85-.32C6.4 16.05 3.5 13.2 3.5 9.45A4.75 4.75 0 0 1 8.25 4.7c1.6 0 3.05.78 3.75 2.05.7-1.27 2.15-2.05 3.75-2.05a4.75 4.75 0 0 1 4.75 4.75c0 3.75-2.9 6.6-7.65 10.63-.25.22-.55.32-.85.32Z" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.9" opacity="0.48"/>
+      </svg>`;
+
+    case 'target':
+      return `<svg ${base}>
+        <circle cx="12" cy="12" r="8.5" fill="currentColor" fill-opacity="0.12"/>
+        <circle cx="12" cy="12" r="4.8"/>
+        <circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/>
+      </svg>`;
+
     default:
       return '';
   }

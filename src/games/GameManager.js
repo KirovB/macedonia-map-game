@@ -1,6 +1,6 @@
 // Пристапен детски менаџер за 8-те регионални игри во нативен <dialog>
 // Вклучува водич Рисче на секој екран, 3-2-1 одбројување за временски игри,
-// адаптација за возраст (6–8 / 9–12), печат-анимација за налепница и холографски 3★ сјај!
+// адаптација за возраст (6–8 / 9–12), чисти SVG икони во HUD, печат-анимација и 3★ холографски сјај!
 
 import { createSkopjeBridgeGame } from './skopjeBridgeGame.js';
 import { createOhridPearlGame } from './ohridPearlGame.js';
@@ -23,6 +23,59 @@ const GAME_FACTORIES = {
   'southeast-dojran': createSoutheastDojranGame,
   'northeast-kokino': createNortheastKokinoGame,
 };
+
+// Компактни вградени SVG икони за HUD (конзистентни на сите ОС, без сурови ❤️/🟢/⏱️ емоџи!)
+const HUD_SVG_HEART =
+  '<svg class="hud-svg-icon hud-heart" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" style="vertical-align:-3px;margin:0 1px;display:inline-block">' +
+  '<path d="M10 17.6C9.6 17.3 2.2 12.2 2.2 6.8a4.3 4.3 0 0 1 7.8-2.5 4.3 4.3 0 0 1 7.8 2.5c0 5.4-7.4 10.5-7.8 10.8Z" fill="#e0523c" stroke="#9e2a19" stroke-width="1.4" stroke-linejoin="round"/>' +
+  '<circle cx="6.8" cy="6.6" r="1.4" fill="#ff9e8e" opacity="0.8"/>' +
+  '</svg>';
+
+const HUD_SVG_HEART_EMPTY =
+  '<svg class="hud-svg-icon hud-heart-empty" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" style="vertical-align:-3px;margin:0 1px;display:inline-block">' +
+  '<path d="M10 17.6C9.6 17.3 2.2 12.2 2.2 6.8a4.3 4.3 0 0 1 7.8-2.5 4.3 4.3 0 0 1 7.8 2.5c0 5.4-7.4 10.5-7.8 10.8Z" fill="#efe7d6" stroke="#bfb29a" stroke-width="1.4" stroke-linejoin="round"/>' +
+  '</svg>';
+
+const HUD_SVG_TARGET =
+  '<svg class="hud-svg-icon hud-target-dot" viewBox="0 0 18 18" width="15" height="15" aria-hidden="true" style="vertical-align:-2.5px;margin:0 2px;display:inline-block">' +
+  '<circle cx="9" cy="9" r="7.5" fill="#baf2c8" stroke="#2c9c43" stroke-width="1.4"/>' +
+  '<circle cx="9" cy="9" r="4.2" fill="#2dc653"/>' +
+  '</svg>';
+
+const HUD_SVG_CLOCK =
+  '<svg class="hud-svg-icon hud-clock" viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" style="vertical-align:-2.5px;margin-right:3px;display:inline-block">' +
+  '<circle cx="10" cy="11" r="7" fill="#eef8fc" stroke="#1b7ca3" stroke-width="1.7"/>' +
+  '<path d="M10 7.2v4l2.7 1.6" fill="none" stroke="#1b7ca3" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>' +
+  '<path d="M7.5 2.5h5" stroke="#1b7ca3" stroke-width="1.7" stroke-linecap="round"/>' +
+  '</svg>';
+
+function escapeHTML(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function renderHeartsHTML(current, max = 3) {
+  const safeCur = Math.max(0, Math.min(max, current));
+  return `${HUD_SVG_HEART.repeat(safeCur)}${HUD_SVG_HEART_EMPTY.repeat(Math.max(0, max - safeCur))}`;
+}
+
+function formatHUDHTML(value) {
+  if (value && typeof value === 'object' && typeof value.hearts === 'object') {
+    const label = value.label ? `${escapeHTML(value.label)} ` : '';
+    const { current = 0, max = 3 } = value.hearts;
+    return `${label}<span class="hud-hearts-wrap" aria-label="${current} од ${max} срца">${renderHeartsHTML(current, max)}</span>`;
+  }
+  const escaped = escapeHTML(value);
+  return escaped
+    .replace(/\[heart\]|❤️|❤/g, HUD_SVG_HEART)
+    .replace(/\[empty\]|🤍/g, HUD_SVG_HEART_EMPTY)
+    .replace(/\[target\]|🟢/g, HUD_SVG_TARGET)
+    .replace(/\[clock\]|⏱️|⏱/g, HUD_SVG_CLOCK);
+}
 
 export class GameManager {
   constructor(dialogEl, { onResult, onClose }) {
@@ -143,7 +196,7 @@ export class GameManager {
       if (this.startDesc) this.startDesc.textContent = region.game.instructions;
       if (this.hudScore) this.hudScore.textContent = 'Подготви се!';
       if (this.hudGoal) this.hudGoal.textContent = region.name;
-      if (this.hudTime) this.hudTime.textContent = '⏱️ Чека старт';
+      if (this.hudTime) this.hudTime.innerHTML = formatHUDHTML('[clock] Чека старт');
       if (this.hudStatus) {
         this.hudStatus.textContent = 'Прочитај го упатството и кликни „Почни игра!“ кога си подготвен/а.';
       }
@@ -194,7 +247,11 @@ export class GameManager {
         this.countdownNumber.classList.remove('countdown-pop');
         void this.countdownNumber.offsetWidth;
         this.countdownNumber.classList.add('countdown-pop');
-        if (this.hudTime) this.hudTime.textContent = step.beat > 0 ? `⏱️ ${step.label}...` : '✨ Почни!';
+        if (this.hudTime) {
+          this.hudTime.innerHTML = formatHUDHTML(
+            step.beat > 0 ? `[clock] ${step.label}...` : '✨ Почни!'
+          );
+        }
         if (step.beat > 0) {
           sound.playCountdown(step.beat);
         } else {
@@ -241,16 +298,16 @@ export class GameManager {
     this.activeInstance = factory(this.stageEl, {
       ageGroup: this.ageGroup,
       onHUD: ({ score, goal, time, status, important }) => {
-        if (score !== undefined && this.hudScore) this.hudScore.textContent = score;
-        if (goal !== undefined && this.hudGoal) this.hudGoal.textContent = goal;
-        if (time !== undefined && this.hudTime) this.hudTime.textContent = time;
+        if (score !== undefined && this.hudScore) this.hudScore.innerHTML = formatHUDHTML(score);
+        if (goal !== undefined && this.hudGoal) this.hudGoal.innerHTML = formatHUDHTML(goal);
+        if (time !== undefined && this.hudTime) this.hudTime.innerHTML = formatHUDHTML(time);
         const now = performance.now();
         if (status && this.hudStatus) {
           if (important) {
-            this.hudStatus.textContent = status;
+            this.hudStatus.innerHTML = formatHUDHTML(status);
             this.statusHoldUntil = now + 1850;
           } else if (now >= this.statusHoldUntil) {
-            this.hudStatus.textContent = status;
+            this.hudStatus.innerHTML = formatHUDHTML(status);
           }
         }
       },

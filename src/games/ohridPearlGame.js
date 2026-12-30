@@ -208,8 +208,8 @@ export function createOhridPearlGame(container, { onHUD, onFinish, ageGroup = '6
   function updateHUD(status, important = false) {
     onHUD({
       score: `Бисери: ${pearls} / ${GOAL_PEARLS}`,
-      goal: `Срца: ${'❤️'.repeat(lives)}${'🤍'.repeat(MAX_LIVES - lives)}`,
-      time: `⏱️ ${Math.ceil(timeLeft)}с`,
+      goal: { label: 'Срца:', hearts: { current: lives, max: MAX_LIVES } },
+      time: `[clock] ${Math.ceil(timeLeft)}с`,
       status,
       important,
     });

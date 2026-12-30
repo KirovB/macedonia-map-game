@@ -1,4 +1,12 @@
 // Главен контролер за детската „Авантура низ Македонија!“
+import '@fontsource/nunito/cyrillic-500.css';
+import '@fontsource/nunito/cyrillic-600.css';
+import '@fontsource/nunito/cyrillic-700.css';
+import '@fontsource/nunito/cyrillic-800.css';
+import '@fontsource/nunito/latin-500.css';
+import '@fontsource/nunito/latin-600.css';
+import '@fontsource/nunito/latin-700.css';
+import '@fontsource/nunito/latin-800.css';
 import './style.css';
 import { REGIONS } from './data/regions.js';
 import { MacedoniaMap3D } from './map/Map3D.js';
@@ -498,11 +506,7 @@ function renderHeaderPassportSlots(justWonId = null) {
     );
     btn.innerHTML = `
       <span class="slot-art">${getRegionEmblemSVG(reg.id)}</span>
-      ${
-        earned
-          ? `<span class="slot-stars-badge" aria-hidden="true">${'★'.repeat(st)}</span>`
-          : `<span class="slot-lock-dot" style="background:${reg.accent}" aria-hidden="true"></span>`
-      }
+      ${earned ? `<span class="slot-stars-badge" aria-hidden="true">${'★'.repeat(st)}</span>` : ''}
     `;
     btn.addEventListener('click', () => {
       sound.playClick();

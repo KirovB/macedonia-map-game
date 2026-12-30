@@ -21,7 +21,7 @@
   --radius-sm: 12px;
   --radius-md: 18px;
   --radius-lg: 24px;
-  --font-rounded: 'Nunito', 'Rubik', 'Comfortaa', 'Arial Rounded MT Bold', 'Segoe UI Rounded', 'SF Pro Rounded', 'Trebuchet MS', 'DejaVu Sans', system-ui, -apple-system, sans-serif;
+  --font-rounded: 'Nunito', 'Segoe UI Rounded', 'SF Pro Rounded', 'Trebuchet MS', system-ui, -apple-system, sans-serif;
 }
 
 *,
@@ -39,6 +39,7 @@ body {
   color: var(--text-ink);
   font-family: var(--font-rounded);
   font-size: 17px;
+  font-weight: 500;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
@@ -128,9 +129,9 @@ body {
 
 .brand h1 {
   margin: 0;
-  font-size: 1.12rem;
+  font-size: 1.14rem;
   line-height: 1.2;
-  font-weight: 900;
+  font-weight: 800;
   color: var(--text-ink);
   letter-spacing: -0.015em;
   white-space: nowrap;
@@ -163,7 +164,7 @@ body {
   border: 2px solid #7cc7e0;
   font-family: inherit;
   font-size: 0.88rem;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
   transition: background-color 0.15s ease, transform 0.1s ease;
 }
@@ -179,7 +180,7 @@ body {
   padding: 1px 7px;
   border-radius: 999px;
   font-size: 0.84rem;
-  font-weight: 900;
+  font-weight: 700;
 }
 
 .passport-slots {
@@ -191,13 +192,14 @@ body {
 .passport-slot-btn {
   appearance: none;
   position: relative;
-  width: 44px;
+  width: 48px;
   height: 36px;
   min-block-size: 36px;
   padding: 2px;
   border-radius: 9px;
-  border: 2px dashed #d7c39a;
-  background: #f6eed9;
+  border: 1.8px solid #ddd0b2;
+  background: #f5ecda;
+  box-shadow: inset 0 1px 3px rgba(122, 92, 40, 0.14);
   cursor: pointer;
   display: grid;
   place-items: center;
@@ -211,7 +213,6 @@ body {
 }
 
 .passport-slot-btn.is-earned {
-  border-style: solid;
   border-color: var(--sun);
   background: #ffffff;
   box-shadow: 0 2px 6px rgba(214, 152, 24, 0.25);
@@ -223,10 +224,16 @@ body {
   border-radius: 6px;
   overflow: hidden;
   display: block;
+  transition: filter 0.18s ease, opacity 0.18s ease;
 }
 
 .passport-slot-btn:not(.is-earned) .slot-art {
-  filter: grayscale(1) opacity(0.24);
+  filter: grayscale(1) contrast(1.12) brightness(1.04);
+  opacity: 0.48;
+}
+
+.passport-slot-btn:not(.is-earned):hover .slot-art {
+  opacity: 0.78;
 }
 
 .slot-stars-badge {
@@ -243,15 +250,6 @@ body {
   pointer-events: none;
 }
 
-.slot-lock-dot {
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  border: 1.5px solid #ffffff;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.14);
-}
-
 .stars-pill {
   display: inline-flex;
   align-items: center;
@@ -263,7 +261,7 @@ body {
   min-block-size: 46px;
   border-radius: 12px;
   font-size: 0.88rem;
-  font-weight: 900;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -301,7 +299,7 @@ body {
   gap: 5px;
   font-family: inherit;
   font-size: 0.84rem;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
   color: var(--text-ink);
   background: transparent;
@@ -393,7 +391,7 @@ body {
 .popover-header h2 {
   margin: 0;
   font-size: 1rem;
-  font-weight: 900;
+  font-weight: 800;
 }
 
 .popover-section {
@@ -408,7 +406,7 @@ body {
 
 .popover-label {
   font-size: 0.78rem;
-  font-weight: 800;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-muted);
@@ -430,7 +428,7 @@ body {
   min-block-size: 52px;
   font-family: inherit;
   font-size: 0.88rem;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -441,8 +439,8 @@ body {
 }
 
 .choice-btn small {
-  font-size: 0.74rem;
-  font-weight: 700;
+  font-size: 0.75rem;
+  font-weight: 500;
   color: var(--text-secondary);
 }
 
@@ -473,7 +471,7 @@ body {
   min-block-size: 52px;
   font-family: inherit;
   font-size: 0.78rem;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -509,7 +507,7 @@ body {
   color: var(--text-ink);
   font-family: inherit;
   font-size: 0.9rem;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -608,7 +606,7 @@ body {
   border: 2px solid var(--border-soft);
   color: var(--text-ink);
   font-size: 1.15rem;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -635,7 +633,7 @@ body {
   padding: 6px 16px;
   border-radius: 999px;
   font-size: 0.84rem;
-  font-weight: 800;
+  font-weight: 600;
   white-space: nowrap;
   pointer-events: none;
   box-shadow: 0 3px 10px rgba(24, 58, 82, 0.12);
@@ -739,7 +737,7 @@ body {
 
 .mascot-name {
   font-size: 0.92rem;
-  font-weight: 900;
+  font-weight: 700;
   color: #a85400;
 }
 
@@ -761,8 +759,8 @@ body {
   background: transparent;
   color: var(--text-secondary);
   font-family: inherit;
-  font-size: 0.76rem;
-  font-weight: 800;
+  font-size: 0.78rem;
+  font-weight: 600;
   cursor: pointer;
   transition: background-color 0.14s ease, color 0.14s ease;
 }
@@ -774,13 +772,14 @@ body {
 .age-chip.is-active {
   background: var(--coral);
   color: #ffffff;
+  font-weight: 700;
 }
 
 .mascot-speech p {
   margin: 0;
-  font-size: 0.88rem;
-  line-height: 1.38;
-  font-weight: 700;
+  font-size: 0.9rem;
+  line-height: 1.42;
+  font-weight: 500;
   color: var(--text-ink);
 }
 
@@ -825,17 +824,17 @@ body {
 
 .detail-titles h2 {
   margin: 0;
-  font-size: 1.24rem;
+  font-size: 1.26rem;
   line-height: 1.2;
-  font-weight: 900;
+  font-weight: 800;
   color: var(--text-ink);
 }
 
 .detail-cities {
   margin: 3px 0 0;
-  font-size: 0.86rem;
+  font-size: 0.88rem;
   color: var(--lake);
-  font-weight: 800;
+  font-weight: 600;
 }
 
 /* Една детска реченица + 🔊 Слушни копче */
@@ -852,8 +851,8 @@ body {
 .detail-fact-line {
   margin: 0;
   font-size: 0.96rem;
-  line-height: 1.45;
-  font-weight: 700;
+  line-height: 1.48;
+  font-weight: 500;
   color: #174459;
 }
 
@@ -871,7 +870,7 @@ body {
   color: #105570;
   font-family: inherit;
   font-size: 0.9rem;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
   box-shadow: 0 2px 0 #157b9c;
   transition: background-color 0.15s ease, transform 0.1s ease, color 0.15s ease;
@@ -912,7 +911,7 @@ body {
 .game-badge {
   display: inline-block;
   font-size: 0.78rem;
-  font-weight: 900;
+  font-weight: 700;
   letter-spacing: 0.03em;
   color: #5c3a00;
   background: var(--sun-bright);
@@ -934,9 +933,9 @@ body {
 
 .game-preview-box h3 {
   margin: 0;
-  font-size: 1.12rem;
+  font-size: 1.14rem;
   line-height: 1.25;
-  font-weight: 900;
+  font-weight: 800;
   color: var(--text-ink);
 }
 
@@ -949,7 +948,7 @@ body {
   border: none;
   border-radius: 14px;
   font-family: inherit;
-  font-weight: 900;
+  font-weight: 700;
   cursor: pointer;
   min-block-size: 48px;
   padding: 10px 18px;
@@ -986,6 +985,7 @@ body {
   width: 100%;
   min-block-size: 58px;
   font-size: 1.18rem;
+  font-weight: 800;
   border-radius: 16px;
   letter-spacing: 0.01em;
 }
@@ -1050,8 +1050,8 @@ body {
   border: 1.8px solid var(--border-soft);
   color: var(--text-ink);
   font-family: inherit;
-  font-size: 0.8rem;
-  font-weight: 800;
+  font-size: 0.82rem;
+  font-weight: 600;
   cursor: pointer;
   transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
 }
@@ -1066,6 +1066,7 @@ body {
   background: #fff1c2;
   border-color: var(--coral);
   color: #1b2e3d;
+  font-weight: 700;
 }
 
 .region-pill-btn.is-won {
@@ -1140,7 +1141,7 @@ dialog::backdrop {
   margin: 4px 0 2px;
   font-size: 1.28rem;
   line-height: 1.22;
-  font-weight: 900;
+  font-weight: 800;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1148,9 +1149,9 @@ dialog::backdrop {
 
 .dialog-sub {
   margin: 0;
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   color: var(--text-secondary);
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .game-hud {
@@ -1168,15 +1169,18 @@ dialog::backdrop {
   padding: 5px 13px;
   border-radius: 999px;
   font-size: 0.88rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--text-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
 .hud-status {
   margin: 0;
   padding: 8px 18px;
   font-size: 0.92rem;
-  font-weight: 800;
+  font-weight: 600;
   color: #14506b;
   background: #e6f6fc;
   border-bottom: 1.5px solid #bfe6f5;
@@ -1239,7 +1243,7 @@ dialog::backdrop {
   border: 6px solid #ffffff;
   color: #1b2e3d;
   font-size: 3.4rem;
-  font-weight: 900;
+  font-weight: 800;
   display: grid;
   place-items: center;
   box-shadow: 0 16px 36px rgba(24, 52, 74, 0.34);
@@ -1295,18 +1299,19 @@ dialog::backdrop {
 .result-card h2 {
   margin: 0;
   font-size: 1.32rem;
-  font-weight: 900;
+  font-weight: 800;
 }
 
 .start-card p {
   margin: 8px 0 16px;
   color: var(--text-secondary);
   font-size: 0.96rem;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .btn-start-big {
   font-size: 1.1rem;
+  font-weight: 800;
   min-block-size: 54px;
   padding: 12px 28px;
 }
@@ -1354,7 +1359,7 @@ dialog::backdrop {
 .unlocked-tag {
   display: block;
   font-size: 0.74rem;
-  font-weight: 900;
+  font-weight: 700;
   text-transform: uppercase;
   color: var(--meadow);
 }
@@ -1363,7 +1368,7 @@ dialog::backdrop {
   margin: 0 0 10px;
   color: var(--text-ink);
   font-size: 0.94rem;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .result-fact {
@@ -1375,7 +1380,7 @@ dialog::backdrop {
   color: #16485e;
   font-size: 0.88rem;
   text-align: left;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .result-actions {
@@ -1407,12 +1412,12 @@ dialog::backdrop {
   color: var(--text-secondary);
   background: #fff9eb;
   border-top: 1.5px solid var(--border-soft);
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .controls-label {
   color: var(--coral);
-  font-weight: 900;
+  font-weight: 700;
   margin-right: 6px;
 }
 
@@ -1501,7 +1506,7 @@ dialog::backdrop {
 
 .kokino-label {
   font-size: 0.92rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--text-ink);
 }
 
@@ -1526,7 +1531,7 @@ dialog::backdrop {
   padding: 7px 14px;
   border-radius: 999px;
   font-size: 0.94rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .dojran-live-badge.is-ready {
@@ -1590,7 +1595,7 @@ dialog::backdrop {
 
 .cert-label {
   font-size: 0.9rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--text-ink);
 }
 
@@ -1610,7 +1615,7 @@ dialog::backdrop {
   color: var(--text-ink);
   font-family: inherit;
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .cert-print-btn {
@@ -1655,7 +1660,7 @@ dialog::backdrop {
 .cert-kicker {
   margin: 0;
   font-size: 0.78rem;
-  font-weight: 900;
+  font-weight: 700;
   letter-spacing: 0.12em;
   color: #a85e00;
 }
@@ -1664,7 +1669,7 @@ dialog::backdrop {
   margin: 2px 0 0;
   font-size: 1.32rem;
   line-height: 1.2;
-  font-weight: 900;
+  font-weight: 800;
   color: #1b2e3d;
 }
 
@@ -1678,7 +1683,7 @@ dialog::backdrop {
   margin: 2px 0 0;
   font-size: 0.92rem;
   color: var(--text-secondary);
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .cert-recipient {
@@ -1687,7 +1692,7 @@ dialog::backdrop {
   min-width: 240px;
   font-size: 1.65rem;
   line-height: 1.2;
-  font-weight: 900;
+  font-weight: 800;
   color: var(--coral);
   border-bottom: 2.5px solid #e6b23e;
 }
@@ -1696,7 +1701,7 @@ dialog::backdrop {
   margin: 0 auto;
   max-width: 520px;
   font-size: 0.92rem;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--text-ink);
 }
 
@@ -1723,7 +1728,7 @@ dialog::backdrop {
   padding-top: 8px;
   border-top: 1.5px solid #ebd7a5;
   font-size: 0.84rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text-secondary);
 }
 
@@ -1737,7 +1742,7 @@ dialog::backdrop {
 
 .cert-signature {
   color: #9e4b00;
-  font-weight: 900;
+  font-weight: 700;
 }
 
 /* Мрежа со 8 налепници */
@@ -1781,7 +1786,7 @@ dialog::backdrop {
 }
 
 .sticker-card.is-locked .sticker-art {
-  filter: grayscale(1) opacity(0.32);
+  filter: grayscale(1) contrast(1.08) opacity(0.42);
 }
 
 .sticker-art {
@@ -1794,7 +1799,7 @@ dialog::backdrop {
 
 .sticker-title {
   font-size: 0.9rem;
-  font-weight: 900;
+  font-weight: 700;
   color: var(--text-ink);
   display: inline-flex;
   align-items: center;
@@ -1803,14 +1808,14 @@ dialog::backdrop {
 }
 
 .sticker-region {
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   color: var(--text-muted);
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .sticker-stars {
   font-size: 0.94rem;
-  font-weight: 800;
+  font-weight: 600;
   color: #e6950b;
 }
 

@@ -237,7 +237,7 @@ export function createSoutheastDojranGame(container, { onHUD, onFinish, ageGroup
       updateHUD(`Супер улов! Фати ${caughtNow} рипчиња (+${ptsNow} поени)! 🐟✨`, true);
     } else {
       sound.playGentleOops();
-      updateHUD('Опс, празна ограда — почекај кругот да светне ЗЕЛЕНО! 🟢', true);
+      updateHUD('Опс, празна ограда — почекај кругот да светне ЗЕЛЕНО! [target]', true);
     }
 
     while (fishes.length < FISH_COUNT) spawnFish();

@@ -1,5 +1,5 @@
-// Светли, сончеви и анимирани SVG картографски слоеви (3D преклоп + 2D Рамна карта)
-// Јасни не-преклопувачки ознаки, златни венчиња за освоените краишта и 44×44 детски зони за допир.
+// Светли, сончеви и анимирани SVG картографски слоеви (3D преклоп + 2D Рамна диорама-карта)
+// Јасни не-преклопувачки пил-ознаки, златни венчиња за освоените краишта, мазни брановидни реки и 44×44 зони за допир.
 
 import { REGIONS, LAKES, RIVERS, PEAKS, lonLatToSvg } from '../data/regions.js';
 
@@ -14,21 +14,25 @@ function el(tag, attrs = {}, parent = null) {
   return node;
 }
 
-function dioramaRgbToHex(rgb, completed = false) {
-  if (!rgb) return '#7db8a0';
+function clamp01(v) {
+  return Math.max(0, Math.min(1, v));
+}
+
+// Претвора dioramaColor [r,g,b] во богата, сончева диорама-боја (без избледен гипс!)
+function dioramaRgbToHex(rgb, completed = false, brightnessDelta = 0) {
+  if (!rgb) return '#6bbf98';
   let [r, g, b] = rgb;
   const luma = r * 0.299 + g * 0.587 + b * 0.114;
   if (completed) {
-    const sat = 1.18;
-    r = Math.max(0, Math.min(1, luma + (r - luma) * sat));
-    g = Math.max(0, Math.min(1, luma + (g - luma) * sat));
-    b = Math.max(0, Math.min(1, luma + (b - luma) * sat));
+    const sat = 1.28;
+    r = clamp01(luma + (r - luma) * sat + brightnessDelta + 0.02);
+    g = clamp01(luma + (g - luma) * sat + brightnessDelta + 0.015);
+    b = clamp01(luma + (b - luma) * sat + brightnessDelta);
   } else {
-    const sat = 0.72;
-    const veil = 0.16;
-    r = Math.max(0, Math.min(1, (luma + (r - luma) * sat) * (1 - veil) + 0.96 * veil));
-    g = Math.max(0, Math.min(1, (luma + (g - luma) * sat) * (1 - veil) + 0.94 * veil));
-    b = Math.max(0, Math.min(1, (luma + (b - luma) * sat) * (1 - veil) + 0.89 * veil));
+    const sat = 1.04;
+    r = clamp01(luma + (r - luma) * sat + brightnessDelta);
+    g = clamp01(luma + (g - luma) * sat + brightnessDelta);
+    b = clamp01(luma + (b - luma) * sat + brightnessDelta);
   }
   const toHex = (v) =>
     Math.round(v * 255)
@@ -37,9 +41,49 @@ function dioramaRgbToHex(rgb, completed = false) {
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
 }
 
+// Мазна Catmull-Rom -> Cubic Bezier крива за природни брановидни реки
+function pointsToSmoothSvgPath(pts) {
+  if (!pts || pts.length === 0) return '';
+  if (pts.length === 1) return `M${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+  if (pts.length === 2) {
+    return `M${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)} L${pts[1].x.toFixed(1)},${pts[1].y.toFixed(1)}`;
+  }
+  let d = `M${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[Math.min(pts.length - 1, i + 2)];
+    const cp1x = p1.x + (p2.x - p0.x) / 6;
+    const cp1y = p1.y + (p2.y - p0.y) / 6;
+    const cp2x = p2.x - (p3.x - p1.x) / 6;
+    const cp2y = p2.y - (p3.y - p1.y) / 6;
+    d += ` C${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`;
+  }
+  return d;
+}
+
+// Затворена мазна крива за природни заоблени езера
+function closedPointsToSmoothSvgPath(pts) {
+  const n = pts.length;
+  if (n < 3) return '';
+  let d = `M${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i - 1 + n) % n];
+    const p1 = pts[i];
+    const p2 = pts[(i + 1) % n];
+    const p3 = pts[(i + 2) % n];
+    const cp1x = p1.x + (p2.x - p0.x) / 6;
+    const cp1y = p1.y + (p2.y - p0.y) / 6;
+    const cp2x = p2.x - (p3.x - p1.x) / 6;
+    const cp2y = p2.y - (p3.y - p1.y) / 6;
+    d += ` C${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`;
+  }
+  return `${d} Z`;
+}
+
 function createLaurelRingGroup(parent, scale = 1) {
   const g = el('g', { class: 'pin-laurel-ring', transform: `scale(${scale})`, style: 'display:none' }, parent);
-  // Златен светкав прстен
   el(
     'circle',
     {
@@ -53,7 +97,6 @@ function createLaurelRingGroup(parent, scale = 1) {
     },
     g
   );
-  // Лево и десно златно ловорово гранче
   el(
     'path',
     {
@@ -76,7 +119,6 @@ function createLaurelRingGroup(parent, scale = 1) {
     },
     g
   );
-  // Мали златни ливчиња
   for (const [lx, ly, rot] of [
     [-14, 4, -35],
     [-14.5, -3, -10],
@@ -98,7 +140,6 @@ function createLaurelRingGroup(parent, scale = 1) {
       g
     );
   }
-  // Мала златна петокрака ѕвезда на врвот на венчето
   el(
     'polygon',
     {
@@ -134,18 +175,18 @@ export class LiveSVGOverlay {
     const drop = el('filter', { id: 'pin-shadow', x: '-30%', y: '-30%', width: '170%', height: '180%' }, defs);
     el('feDropShadow', { dx: '0', dy: '3', stdDeviation: '3.2', 'flood-color': '#152d40', 'flood-opacity': '0.3' }, drop);
 
-    // Анимирани речни текови
+    // Мазни светкави речни текови
     this.riversLayer = el('g', { class: 'overlay-rivers', 'aria-hidden': 'true' }, this.svg);
     for (const r of RIVERS) {
       const path = el(
         'path',
         {
-          class: 'river-flow-pulse',
           fill: 'none',
           stroke: '#d4f6ff',
-          'stroke-width': Math.max(1.5, r.width * 0.72),
+          'stroke-width': Math.max(1.3, r.width * 0.62),
           'stroke-linecap': 'round',
-          opacity: '0.78',
+          'stroke-linejoin': 'round',
+          opacity: '0.68',
         },
         this.riversLayer
       );
@@ -165,7 +206,7 @@ export class LiveSVGOverlay {
           y: '4',
           fill: '#1b3142',
           'font-size': '12',
-          'font-weight': '800',
+          'font-weight': '700',
           class: 'light-halo-text',
         },
         g
@@ -188,7 +229,6 @@ export class LiveSVGOverlay {
         this.pinsLayer
       );
 
-      // Невидлива 44×44 зона за лесен допир
       el('circle', { cx: '0', cy: '0', r: '22', fill: 'transparent' }, g);
 
       el(
@@ -205,7 +245,6 @@ export class LiveSVGOverlay {
         g
       );
 
-      // Златно ловорово венче + ѕвездичка (видливо само кога регионот е освоен!)
       const laurel = createLaurelRingGroup(g, 1.0);
 
       const core = el(
@@ -252,13 +291,12 @@ export class LiveSVGOverlay {
           y: '4.5',
           fill: '#152736',
           'font-size': '13.5',
-          'font-weight': '800',
+          'font-weight': '700',
         },
         labelG
       );
       text.textContent = reg.shortName;
 
-      // Весела златна ѕвездичка во самата етикета кога е освоено
       const badgeStar = el(
         'text',
         {
@@ -267,7 +305,7 @@ export class LiveSVGOverlay {
           y: '4.5',
           fill: '#e39600',
           'font-size': '13.5',
-          'font-weight': '900',
+          'font-weight': '800',
           style: 'display:none',
         },
         labelG
@@ -282,7 +320,7 @@ export class LiveSVGOverlay {
           y: '29',
           fill: '#e59400',
           'font-size': '14',
-          'font-weight': '800',
+          'font-weight': '700',
         },
         labelG
       );
@@ -395,13 +433,9 @@ export class LiveSVGOverlay {
     for (const r of proj.rivers) {
       const path = this.riverPaths.get(r.id);
       if (!path) continue;
-      const d = r.pts
-        .map((p, idx) => `${idx === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
-        .join(' ');
-      path.setAttribute('d', d);
+      path.setAttribute('d', pointsToSmoothSvgPath(r.pts));
     }
 
-    // Постави ги пиновите и автоматски сврти ги етикетите налево ако би се исекле на десниот раб
     const pinLabelBoxes = [];
     for (const pin of proj.pins) {
       const item = this.pinGroups.get(pin.id);
@@ -437,7 +471,6 @@ export class LiveSVGOverlay {
         return;
       }
 
-      // 110px заштитна зона од секој пин и неговата етикета (Титов Врв НИКОГАШ не го допира Тетово!)
       const overlapsPin = pinLabelBoxes.some((pin) => {
         const distCore = Math.hypot(pin.x - pk.x, pin.y - pk.y);
         const distPill = Math.hypot(pin.pillCenterX - pk.x, pin.pillCenterY - pk.y);
@@ -462,15 +495,14 @@ export class LiveSVGOverlay {
   }
 }
 
-// 2. Сончева 2D Рамна Диорама-Атлас SVG Карта
+// 2. Сончева 2D Рамна Диорама-Атлас SVG Карта (богати бои, шарени пил-етикети и мазни брановидни реки!)
 export class TopographicSVGMap {
   constructor(container, { onSelectRegion, onHoverRegion }) {
     this.container = container;
     this.onSelectRegion = onSelectRegion;
     this.onHoverRegion = onHoverRegion;
     this.regionPaths = new Map();
-    this.regionBadges = new Map();
-    this.regionLaurels = new Map();
+    this.pinItems = new Map();
     this.build();
   }
 
@@ -489,18 +521,31 @@ export class TopographicSVGMap {
 
     const defs = el('defs', {}, svg);
 
-    // Светол топол диорама-релјеф за 2D атласот
-    const relief = el('filter', { id: 'topo-relief', x: '-8%', y: '-8%', width: '116%', height: '116%' }, defs);
-    el('feTurbulence', { type: 'fractalNoise', baseFrequency: '0.014', numOctaves: '3', seed: '14', result: 'noise' }, relief);
-    const diff = el('feDiffuseLighting', { in: 'noise', 'lighting-color': '#fffaf0', surfaceScale: '1.35', result: 'light' }, relief);
-    el('feDistantLight', { azimuth: '225', elevation: '60' }, diff);
-    el('feBlend', { in: 'SourceGraphic', in2: 'light', mode: 'soft-light', result: 'lit' }, relief);
-    el('feComposite', { in: 'lit', in2: 'SourceGraphic', operator: 'in' }, relief);
+    const drop = el('filter', { id: 'atlas-map-shadow', x: '-10%', y: '-10%', width: '125%', height: '125%' }, defs);
+    el('feDropShadow', { dx: '0', dy: '12', stdDeviation: '11', 'flood-color': '#184261', 'flood-opacity': '0.26' }, drop);
 
-    const drop = el('filter', { id: 'map-shadow', x: '-10%', y: '-10%', width: '125%', height: '125%' }, defs);
-    el('feDropShadow', { dx: '0', dy: '12', stdDeviation: '12', 'flood-color': '#184261', 'flood-opacity': '0.26' }, drop);
+    const pillShadow = el('filter', { id: 'atlas-pill-shadow', x: '-25%', y: '-25%', width: '160%', height: '175%' }, defs);
+    el('feDropShadow', { dx: '0', dy: '3', stdDeviation: '3', 'flood-color': '#152d40', 'flood-opacity': '0.28' }, pillShadow);
 
-    const mapGroup = el('g', { filter: 'url(#map-shadow)' }, svg);
+    // Богат тиркизен градиент за езерата
+    const lakeGrad = el('linearGradient', { id: 'atlas-lake-grad', x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, defs);
+    el('stop', { offset: '0%', 'stop-color': '#35c6ea' }, lakeGrad);
+    el('stop', { offset: '100%', 'stop-color': '#138ec2' }, lakeGrad);
+
+    // Сочни диорама-градиенти за секој од 8-те региони (недовршен + освоен)
+    for (const reg of REGIONS) {
+      const rgb = reg.dioramaColor || reg.tint;
+      const gBase = el('linearGradient', { id: `atlas-reg-${reg.id}`, x1: '0%', y1: '0%', x2: '0%', y2: '100%' }, defs);
+      el('stop', { offset: '0%', 'stop-color': dioramaRgbToHex(rgb, false, 0.06) }, gBase);
+      el('stop', { offset: '100%', 'stop-color': dioramaRgbToHex(rgb, false, -0.06) }, gBase);
+
+      const gDone = el('linearGradient', { id: `atlas-reg-done-${reg.id}`, x1: '0%', y1: '0%', x2: '0%', y2: '100%' }, defs);
+      el('stop', { offset: '0%', 'stop-color': dioramaRgbToHex(rgb, true, 0.07) }, gDone);
+      el('stop', { offset: '100%', 'stop-color': dioramaRgbToHex(rgb, true, -0.06) }, gDone);
+    }
+
+    // 8 шарени кралства со дебели крем-граници како дрвена сложувалка
+    const mapGroup = el('g', { filter: 'url(#atlas-map-shadow)' }, svg);
     for (const reg of REGIONS) {
       const pts = reg.polygon
         .map(([lon, lat]) => {
@@ -526,12 +571,10 @@ export class TopographicSVGMap {
         {
           class: 'svg-region-poly',
           points: pts,
-          fill: dioramaRgbToHex(reg.dioramaColor || reg.tint, false),
-          'fill-opacity': '0.96',
-          stroke: '#fff9ec',
-          'stroke-width': '4.8',
+          fill: `url(#atlas-reg-${reg.id})`,
+          stroke: '#fffaf0',
+          'stroke-width': '4.6',
           'stroke-linejoin': 'round',
-          filter: 'url(#topo-relief)',
         },
         g
       );
@@ -554,22 +597,18 @@ export class TopographicSVGMap {
       this.regionPaths.set(reg.id, { g, poly, reg });
     }
 
-    // Светли езера вгнездени во котлините
+    // Мазни заоблени езера со тиркизен сјај
     const lakesG = el('g', { 'aria-hidden': 'true' }, svg);
     for (const lake of LAKES) {
-      const pts = lake.polygon
-        .map(([lon, lat]) => {
-          const p = lonLatToSvg(lon, lat);
-          return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
-        })
-        .join(' ');
+      const svgPts = lake.polygon.map(([lon, lat]) => lonLatToSvg(lon, lat));
+      const d = closedPointsToSmoothSvgPath(svgPts);
       el(
-        'polygon',
+        'path',
         {
-          points: pts,
-          fill: '#1aa8db',
+          d,
+          fill: 'url(#atlas-lake-grad)',
           stroke: '#e8fbff',
-          'stroke-width': '2.4',
+          'stroke-width': '2.6',
           'stroke-linejoin': 'round',
           class: 'svg-lake-shimmer',
         },
@@ -577,88 +616,199 @@ export class TopographicSVGMap {
       );
     }
 
-    // Анимирани реки
+    // Мазни единечни брановидни сини реки (БЕЗ испрекинати линии како пруга!)
     const riversG = el('g', { 'aria-hidden': 'true' }, svg);
     for (const river of RIVERS) {
-      const d = river.points
-        .map(([lon, lat], i) => {
-          const p = lonLatToSvg(lon, lat);
-          return `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`;
-        })
-        .join(' ');
-      el('path', { d, fill: 'none', stroke: '#198bb8', 'stroke-width': river.width + 2, 'stroke-linecap': 'round', opacity: '0.75' }, riversG);
-      el('path', { d, fill: 'none', stroke: '#d6f7ff', 'stroke-width': river.width * 0.85, 'stroke-linecap': 'round', class: 'river-flow-pulse' }, riversG);
-    }
-
-    // Ознаки за градовите (со златни венчиња при освојување)
-    const labelsG = el('g', { 'pointer-events': 'none' }, svg);
-    const cityPoints = [];
-    for (const reg of REGIONS) {
-      const p = lonLatToSvg(reg.center[0], reg.center[1]);
-      cityPoints.push(p);
-      const g = el('g', { transform: `translate(${p.x.toFixed(1)}, ${p.y.toFixed(1)})` }, labelsG);
-      el('circle', { r: '13', fill: 'none', stroke: '#fff7d6', 'stroke-width': '2', class: 'pin-ripple' }, g);
-      const laurel = createLaurelRingGroup(g, 0.92);
-      const core = el('circle', { r: '7', fill: '#fffdf7', stroke: '#1c2d3a', 'stroke-width': '2.4' }, g);
-      const name = el(
-        'text',
+      const svgPts = river.points.map(([lon, lat]) => lonLatToSvg(lon, lat));
+      const d = pointsToSmoothSvgPath(svgPts);
+      el(
+        'path',
         {
-          y: '-18',
-          'text-anchor': 'middle',
-          fill: '#142634',
-          'font-size': '16.5',
-          'font-weight': '800',
-          class: 'topo-label-text light-halo-text',
+          d,
+          fill: 'none',
+          stroke: '#1c96ce',
+          'stroke-width': (river.width + 2.2).toFixed(1),
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round',
+          opacity: '0.88',
         },
-        g
+        riversG
       );
-      name.textContent = reg.shortName;
-      const stars = el(
-        'text',
-        { y: '27', 'text-anchor': 'middle', fill: '#e59400', 'font-size': '16', 'font-weight': '800', class: 'topo-star-text light-halo-text' },
-        g
+      el(
+        'path',
+        {
+          d,
+          fill: 'none',
+          stroke: '#a8ecff',
+          'stroke-width': Math.max(1.2, river.width * 0.44).toFixed(1),
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round',
+          opacity: '0.72',
+        },
+        riversG
       );
-      this.regionBadges.set(reg.id, stars);
-      this.regionLaurels.set(reg.id, { laurel, core });
     }
 
-    // Главни врвови — само оние со чист простор (>= 78px од секој град, за нула преклопување!)
-    const peaksG = el('g', { 'aria-hidden': 'true', opacity: '0.88' }, svg);
+    // Главни врвови — само оние со чист простор (>= 82px од секој град, 0 преклопување!)
+    const cityPoints = REGIONS.map((r) => lonLatToSvg(r.center[0], r.center[1]));
+    const peaksG = el('g', { 'aria-hidden': 'true', opacity: '0.9' }, svg);
     for (const pk of PEAKS) {
       const p = lonLatToSvg(pk.pos[0], pk.pos[1]);
-      const crowdsCity = cityPoints.some((cp) => Math.hypot(cp.x - p.x, cp.y - p.y) < 78);
+      const crowdsCity = cityPoints.some((cp) => Math.hypot(cp.x - p.x, cp.y - p.y) < 82);
       if (crowdsCity) continue;
       const g = el('g', { transform: `translate(${p.x.toFixed(1)}, ${p.y.toFixed(1)})` }, peaksG);
-      el('polygon', { points: '0,-6 5.5,4 -5.5,4', fill: '#ffffff', stroke: '#2c485c', 'stroke-width': '1.3' }, g);
+      el('polygon', { points: '0,-6.5 5.8,4 -5.8,4', fill: '#ffffff', stroke: '#2c485c', 'stroke-width': '1.3' }, g);
       const t = el(
         'text',
-        { x: '8', y: '4', fill: '#1e3342', 'font-size': '12', 'font-weight': '700', class: 'light-halo-text' },
+        { x: '9', y: '4', fill: '#1e3342', 'font-size': '12', 'font-weight': '700', class: 'light-halo-text' },
         g
       );
       t.textContent = pk.name;
+    }
+
+    // Шарени заоблени пил-ознаки (ист топол стил како 3D картата, наместо празни кругови!)
+    const labelsG = el('g', { 'pointer-events': 'none' }, svg);
+    for (const reg of REGIONS) {
+      const p = lonLatToSvg(reg.center[0], reg.center[1]);
+      const g = el('g', { transform: `translate(${p.x.toFixed(1)}, ${p.y.toFixed(1)})`, class: 'atlas-pin' }, labelsG);
+
+      el('circle', { r: '14', fill: 'none', stroke: '#fff7d6', 'stroke-width': '2', class: 'pin-ripple' }, g);
+      const laurel = createLaurelRingGroup(g, 0.95);
+      const core = el(
+        'circle',
+        {
+          r: '8.5',
+          fill: '#fffdf7',
+          stroke: reg.accent,
+          'stroke-width': '3',
+          filter: 'url(#atlas-pill-shadow)',
+        },
+        g
+      );
+      const dot = el('circle', { r: '3.6', fill: reg.accent }, g);
+
+      const baseWidth = Math.max(84, reg.shortName.length * 8.6 + 26);
+      const pillW = Math.round(baseWidth);
+      // Центрирај ја пил-етикетата над точката и заштити ги левиот/десниот раб на 1000px viewBox
+      let pillX = -pillW / 2;
+      if (p.x + pillX < 14) pillX = 14 - p.x;
+      if (p.x + pillX + pillW > 986) pillX = 986 - p.x - pillW;
+
+      const labelG = el(
+        'g',
+        { transform: `translate(${pillX.toFixed(1)}, -28)`, filter: 'url(#atlas-pill-shadow)' },
+        g
+      );
+      const pill = el(
+        'rect',
+        {
+          x: '0',
+          y: '-15',
+          width: String(pillW),
+          height: '30',
+          rx: '15',
+          fill: 'rgba(255, 253, 247, 0.98)',
+          stroke: reg.accent,
+          'stroke-width': '2.4',
+        },
+        labelG
+      );
+      const text = el(
+        'text',
+        {
+          x: '13',
+          y: '4.5',
+          fill: '#152736',
+          'font-size': '13.5',
+          'font-weight': '700',
+        },
+        labelG
+      );
+      text.textContent = reg.shortName;
+
+      const badgeStar = el(
+        'text',
+        {
+          x: String(pillW - 18),
+          y: '4.5',
+          fill: '#e39600',
+          'font-size': '13.5',
+          'font-weight': '800',
+          style: 'display:none',
+        },
+        labelG
+      );
+      badgeStar.textContent = '★';
+
+      const stars = el(
+        'text',
+        {
+          y: '27',
+          'text-anchor': 'middle',
+          fill: '#e59400',
+          'font-size': '15.5',
+          'font-weight': '700',
+          class: 'topo-star-text light-halo-text',
+        },
+        g
+      );
+
+      this.pinItems.set(reg.id, {
+        p,
+        labelG,
+        pill,
+        badgeStar,
+        stars,
+        laurel,
+        core,
+        dot,
+        baseWidth,
+        accent: reg.accent,
+      });
     }
   }
 
   updateProgress(progress) {
     for (const reg of REGIONS) {
-      const badge = this.regionBadges.get(reg.id);
       const item = this.regionPaths.get(reg.id);
-      const laurelObj = this.regionLaurels.get(reg.id);
+      const pin = this.pinItems.get(reg.id);
       const st = progress?.[reg.id]?.stars || 0;
       const done = st > 0;
 
-      if (badge) {
-        badge.textContent = done ? '★'.repeat(st) + '☆'.repeat(3 - st) : '';
-      }
       if (item) {
-        item.poly.setAttribute('fill', dioramaRgbToHex(reg.dioramaColor || reg.tint, done));
-        item.poly.setAttribute('stroke', done ? '#ffd95e' : '#fff9ec');
+        item.poly.setAttribute('fill', done ? `url(#atlas-reg-done-${reg.id})` : `url(#atlas-reg-${reg.id})`);
+        item.poly.setAttribute('stroke', done ? '#ffd75e' : '#fffaf0');
+        item.poly.setAttribute('stroke-width', done ? '5.4' : '4.6');
         item.g.classList.toggle('is-completed', done);
       }
-      if (laurelObj) {
-        laurelObj.laurel.style.display = done ? '' : 'none';
-        laurelObj.core.setAttribute('fill', done ? '#ffdf5e' : '#fffdf7');
-        laurelObj.core.setAttribute('stroke', done ? '#b86c00' : '#1c2d3a');
+      if (pin) {
+        pin.stars.textContent = done ? '★'.repeat(st) + '☆'.repeat(3 - st) : '';
+        pin.laurel.style.display = done ? '' : 'none';
+        pin.badgeStar.style.display = done ? '' : 'none';
+
+        const pillW = Math.round(done ? pin.baseWidth + 18 : pin.baseWidth);
+        let pillX = -pillW / 2;
+        if (pin.p.x + pillX < 14) pillX = 14 - pin.p.x;
+        if (pin.p.x + pillX + pillW > 986) pillX = 986 - pin.p.x - pillW;
+        pin.labelG.setAttribute('transform', `translate(${pillX.toFixed(1)}, -28)`);
+        pin.pill.setAttribute('width', String(pillW));
+        pin.badgeStar.setAttribute('x', String(pillW - 20));
+
+        if (done) {
+          pin.pill.setAttribute('fill', '#fff9e6');
+          pin.pill.setAttribute('stroke', '#e59a0e');
+          pin.pill.setAttribute('stroke-width', '2.8');
+          pin.core.setAttribute('fill', '#ffdf5e');
+          pin.core.setAttribute('stroke', '#cc7f00');
+          pin.dot.setAttribute('fill', '#b86200');
+        } else {
+          pin.pill.setAttribute('fill', 'rgba(255, 253, 247, 0.98)');
+          pin.pill.setAttribute('stroke', pin.accent);
+          pin.pill.setAttribute('stroke-width', '2.4');
+          pin.core.setAttribute('fill', '#fffdf7');
+          pin.core.setAttribute('stroke', pin.accent);
+          pin.dot.setAttribute('fill', pin.accent);
+        }
       }
     }
   }
