@@ -205,6 +205,7 @@ export class GameManager {
         this.hudStatus.textContent = 'Прочитај го упатството и кликни „Почни игра!“ кога си подготвен/а.';
       }
       if (region.game.immersive) this.startInstance(region);
+      if (this.startDesc) this.activeInstance?.fillStart?.(this.startDesc);
       if (this.startOverlay) this.startOverlay.hidden = false;
       requestAnimationFrame(() => this.startBtn?.focus());
     } else {
@@ -244,7 +245,7 @@ export class GameManager {
       window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    if (prefersReduced || !this.countdownOverlay || !this.countdownNumber) {
+    if (region.game.instant || prefersReduced || !this.countdownOverlay || !this.countdownNumber) {
       sound.playGo();
       this.beginOrStart(region);
       return;

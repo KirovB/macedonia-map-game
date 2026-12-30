@@ -4,13 +4,16 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PAL, model, part, box, cyl, cone, ball, gable, archPanel, rockGeo, kaneoParts, cypressParts, roundTreeParts, houseParts, cloudMesh, toyMaterial, boatParts } from '../../world/kit.js';
 
 // morning at the Bay of Bones, bright day at the old town, sunset at Kaneo
-const MOODS = [
-  { top: '#58b5ea', mid: '#b7e6f3', low: '#fff0cf', sun: '#ffeccb', power: 3.0, dir: [-13, 15, -9], tint: '#ffffff', hill: '#c9dcd6' },
-  { top: '#2b98de', mid: '#83d0f2', low: '#dff5f4', sun: '#fff5de', power: 3.4, dir: [-9, 19, -4], tint: '#eafcff', hill: '#b4d5dc' },
+const mood = (m) => ({ ...m, ...Object.fromEntries(['top', 'mid', 'low', 'sun', 'tint', 'hill'].map((k) => [k, new THREE.Color(m[k])])), dir: new THREE.Vector3(...m.dir) });
+const DAY = [
+  { top: '#58b5ea', mid: '#b7e6f3', low: '#fff0cf', sun: '#ffeccb', power: 3.0, dir: [-13, 15, -9], tint: '#ffffff', hill: '#d6edf0' },
+  { top: '#2b98de', mid: '#83d0f2', low: '#dff5f4', sun: '#fff5de', power: 3.4, dir: [-9, 19, -4], tint: '#eafcff', hill: '#c0e2f0' },
   { top: '#6a78c9', mid: '#ff9f86', low: '#ffd796', sun: '#ffb469', power: 3.5, dir: [-17, 10, -9], tint: '#ffd9c8', hill: '#cfa0bd' },
-].map((m) => ({ ...m, ...Object.fromEntries(['top', 'mid', 'low', 'sun', 'tint', 'hill'].map((k) => [k, new THREE.Color(m[k])])), dir: new THREE.Vector3(...m.dir) }));
+].map(mood);
+const NIGHT = mood({ top: '#111f55', mid: '#2c4c94', low: '#7a83bd', sun: '#b9ccff', power: 1.9, dir: [-15, 13, -10], tint: '#7f92d8', hill: '#5a6ba6' });
 
-export function createWorld(scene, { stations, length, lite }) {
+export function createWorld(scene, { stations, length, lite, night }) {
+  const MOODS = night ? [DAY[0], DAY[1], NIGHT] : DAY;
   const [zb, zt, zk] = stations.map((s) => -(s.d + 13));
   const bell = (z, c, w) => Math.exp(-(((z - c) / w) ** 2));
   // the shore is on the right, like on the real way from the Bay of Bones north to Ohrid
@@ -23,15 +26,17 @@ export function createWorld(scene, { stations, length, lite }) {
   const at = (z, u, dy = 0) => [shoreX(z) - 0.45 + u, hill(z, u) + dy, z];
 
   // ------------------------------------------------------------- sky
-  const skyU = { uTop: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3() }, uSunC: { value: new THREE.Color() } };
+  const skyU = { uTop: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3() }, uSunC: { value: new THREE.Color() }, uStars: { value: 0 }, uT: { value: 0 } };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(230, 32, 20), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
     vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform vec3 uTop, uMid, uLow, uSun, uSunC; varying vec3 vD;
+    fragmentShader: `uniform vec3 uTop, uMid, uLow, uSun, uSunC; uniform float uStars, uT; varying vec3 vD;
       void main(){ vec3 d = normalize(vD); float h = d.y;
         vec3 c = mix(uLow, uMid, smoothstep(0.0, 0.17, h)); c = mix(c, uTop, smoothstep(0.12, 0.55, h));
         float a = max(dot(d, normalize(uSun)), 0.0);
         c += uSunC * (pow(a, 14.0) * 0.22 + smoothstep(0.9955, 0.9968, a) * 0.8);
+        if (uStars > 0.0) { vec2 p = vec2(atan(d.x, -d.z) * 26.0, h * 34.0), i = floor(p); float r = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5);
+          float s = smoothstep(0.13 * r, 0.0, length(fract(p) - 0.3 - 0.4 * fract(r * 57.0))) * step(0.55, r); c += s * uStars * smoothstep(0.05, 0.25, h) * (0.75 + 0.25 * sin(uT * 2.0 + r * 60.0)); }
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
       }`,
@@ -75,8 +80,8 @@ export function createWorld(scene, { stations, length, lite }) {
         c = mix(c, c*1.28 + 0.02, smoothstep(-0.05, 0.14, vH)*0.45);
         float fade = 1.0 - smoothstep(14.0, 60.0, d);
         float w1 = 1.0 - smoothstep(0.015, 0.10, web(vW.xz*0.95 + vec2(0.0, uTime*0.05)));
-        float w2 = 1.0 - smoothstep(0.02, 0.16, web(vW.xz*0.45 + 7.0));
-        c += (w1*0.13 + w2*0.05) * fade * vec3(0.75,1.0,0.95);
+        float w2 = smoothstep(0.7, 1.0, sin(vW.z*0.5 + sin(vW.x*0.35)*1.5 - uTime*0.6));
+        c += (w1*0.075 + w2*0.05) * fade * vec3(0.75,1.0,0.95);
         float foam = smoothstep(0.55 + 0.25*sin(uTime*1.2 + vW.z*0.7), 0.0, abs(s - 0.25)) + smoothstep(0.13,0.0,abs(s-1.15-0.35*sin(uTime*0.9+vW.z*0.35)))*0.5;
         c = mix(c, vec3(1.0,0.99,0.94), clamp(foam,0.0,1.0)*0.9);
         float low = 1.0 - smoothstep(0.1, 1.0, uBoat.y);
@@ -91,7 +96,7 @@ export function createWorld(scene, { stations, length, lite }) {
         vec3 n = normalize(vec3(sin(vW.x*1.3+uTime*0.9)*0.05, 1.0, sin(vW.z*0.9-uTime)*0.05));
         float g = pow(max(dot(reflect(-normalize(uSunD), n), v), 0.0), 22.0);
         float tw = 1.0 - smoothstep(0.02, 0.2, web(vW.xz*vec2(1.5,2.6) + vec2(uTime*0.25, 3.0)));
-        c += uSunC * g * (0.16 + tw*0.9*(1.0 - smoothstep(25.0, 70.0, d)));
+        c += uSunC * g * (0.16 + tw*0.4*(1.0 - smoothstep(25.0, 70.0, d)));
         float fr = pow(1.0 - max(v.y, 0.0), 4.0);
         c = mix(c, uFogC*0.92, fr*0.5);
         c = mix(c, uFogC, smoothstep(60.0, 140.0, d));
@@ -252,13 +257,23 @@ export function createWorld(scene, { stations, length, lite }) {
     for (const [x, z, s] of [[4.1, 1.9, 2.6], [3.6, -2.7, 3.1], [5.4, 0.2, 2.8], [-2.8, -2.3, 2.0], [6.6, 2.1, 2.4], [2.4, -3.4, 2.3]]) { const m = new THREE.Mesh(cy, toyMaterial()); m.scale.setScalar(s); m.position.set(x, 4.7, z); m.castShadow = true; g.add(m); }
     g.position.set(11.2, -0.2, zk);
     g.scale.setScalar(1.12);
+    if (night) { const l = new THREE.PointLight('#ffc777', 260, 34, 1.8); l.position.set(-5, 8.5, 6.5); g.add(l); }
     scene.add(g);
   }
 
   // ------------------------------------------------------------- far mountains, clouds, gulls
   const far = new THREE.Group(), hillMat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
-  [[-100, -122, 34, 24, '#f4f6f4'], [-60, -132, 32, 30, '#ecf2f2'], [-22, -136, 30, 20, '#f8f8f4'], [18, -135, 34, 28, '#eef2ee'], [62, -128, 36, 34, '#e6ece6'], [-84, -114, 24, 13, '#dce6e4'], [-40, -120, 25, 12, '#e0e8e6'], [96, -120, 34, 30, '#e2eae2']].forEach(([x, z, r, h, c]) => far.add(new THREE.Mesh(part(rockGeo(r, x, h / r, 3), c, [x, -2, z]), hillMat)));
-  [[28, 30, -100, 6], [-22, 36, -110, 7], [-60, 27, -104, 6], [66, 38, -106, 7]].forEach(([x, y, z, s], i) => { const c = cloudMesh(i * 1.7); c.material.fog = false; c.material.emissiveIntensity = 0.5; c.castShadow = false; c.position.set(x, y, z); c.scale.setScalar(s); far.add(c); });
+  [[-100, -122, 34, 24, '#f4f6f4'], [-60, -132, 32, 30, '#ecf2f2'], [-22, -136, 30, 20, '#f8f8f4'], [18, -135, 34, 28, '#eef2ee'], [62, -128, 36, 34, '#e6ece6'], [-84, -114, 24, 13, '#dce6e4'], [-40, -120, 25, 12, '#e0e8e6'], [96, -120, 34, 30, '#e2eae2']].forEach(([x, z, r, h, c]) => {
+    const g = part(rockGeo(r, x, h / r, 3), c, [x, -2, z]), p = g.attributes.position, q = g.attributes.color, k = new THREE.Color(), base = new THREE.Color(c);
+    for (let i = 0; i < p.count; i++) { // light at the foot, snow on the highest tops
+      const f = (p.getY(i) + 2) / h;
+      k.copy(base).multiplyScalar(0.8 + 0.22 * THREE.MathUtils.smoothstep(1 - f, 0.2, 1));
+      if (h > 25 && f > 0.76 + Math.sin(p.getX(i) * 0.7) * 0.05) k.set('#ffffff').multiplyScalar(1.12);
+      q.setXYZ(i, k.r, k.g, k.b);
+    }
+    far.add(new THREE.Mesh(g, hillMat));
+  });
+  [[28, 30, -100, 6], [-22, 36, -110, 7], [-60, 27, -104, 6], [66, 38, -106, 7]].forEach(([x, y, z, s], i) => { const c = cloudMesh(i * 1.7); c.material.fog = false; c.material.emissive.set(night ? '#c9d4ff' : '#ffffff'); c.material.emissiveIntensity = night ? 0.35 : 0.72; c.castShadow = false; c.position.set(x, y, z); c.scale.setScalar(s); far.add(c); });
   scene.add(far);
   const wing = new THREE.BufferGeometry();
   wing.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.16, 0, 0, 0.16, 0.95, 0.06, 0.12], 3));
@@ -287,6 +302,8 @@ export function createWorld(scene, { stations, length, lite }) {
       col('tint', a, b, f, uni.uTint.value); col('hill', a, b, f, hillMat.color);
       dir.copy(MOODS[a].dir).lerp(MOODS[b].dir, f);
       sun.intensity = THREE.MathUtils.lerp(MOODS[a].power, MOODS[b].power, f);
+      const dark = night ? clamp01(leg - 1) : 0;
+      skyU.uStars.value = dark; skyU.uT.value = t; scene.environmentIntensity = 0.7 - 0.3 * dark;
       scene.fog.color.copy(hillMat.color).multiplyScalar(0.94); uni.uFogC.value.copy(low); skyU.uSun.value.copy(dir).setZ(dir.z * 2.2); uni.uSunD.value.copy(skyU.uSun.value);
       sun.position.set(dir.x * 1.5 + 5, dir.y * 1.5, bz - 8 + dir.z * 1.5);
       sun.target.position.set(5, 0, bz - 8);
@@ -298,6 +315,8 @@ export function createWorld(scene, { stations, length, lite }) {
     },
   };
 }
+
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
 export function canvasTexture(w, h, draw) {
   const c = document.createElement('canvas');

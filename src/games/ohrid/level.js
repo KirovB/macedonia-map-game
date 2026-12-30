@@ -4,9 +4,9 @@ export const LANES = [-LANE, 0, LANE];
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const shuffle = (a) => { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
 
-export function buildLevel(hard) {
+export function buildLevel(hard, rain) {
   const items = [], stations = [];
-  let d = 26, lane = 1, pearls = 0;
+  let d = 13, lane = 1, pearls = 0;
   const G = hard ? 17 : 14; // room to react between two things
   const add = (type, l, at, extra = {}) => { const it = { type, lane: l, x: LANES[l], y: 0, d: at, phase: Math.random() * 6, ...extra }; items.push(it); if (type === 'pearl') pearls++; return it; };
   const row = (l, at, n, y = 0, gap = 2.1) => { for (let i = 0; i < n; i++) add('pearl', l, at + i * gap, { y }); return at + n * gap; };
@@ -29,17 +29,18 @@ export function buildLevel(hard) {
     drift() { const at = d + 10; add('drift', 1, at); arc(1, at, 8, 1.9, 5); d = at + 12; },
     chest() { add('chest', lane, d + 14); const o = [0, 1, 2].filter((l) => l !== lane); o.forEach((l) => add('rock', l, d + 14)); add('log', lane, d + 6); d += 26; },
     fish() { add('fish', lane, d + 14); row(lane, d, 4); d += 26; },
+    rain() { for (let i = 0; i < 14; i++) add('fish', i % 3 === 0 ? 1 : pick([0, 1, 2]), d + 6 + i * 4, { rain: true }); d += 72; },
     power(kind) { const l = next(lane); lane = l; add('power', l, d + 5, { kind }); d += 10; for (let i = 0; i < 3; i++) row(i, d + (i % 2) * 5, 6); d += 22; },
   };
-  const gate = () => { d += hard ? 74 : 54; add('gate', 1, d, { x: 0 }); d += 9; lane = 1; };
+  const gate = () => { const from = d; d += hard ? 106 : 82; add('gate', 1, d, { x: 0 }); for (let i = 0; i < 3; i++) row(i, from + 6 + i * 13, 4); d += 24; lane = 1; };
   const station = (id) => { d += 32; stations.push({ id, d }); d += 24; lane = 1; };
 
   // 1. calm morning, one new thing at a time
-  P.line(); P.rock(); P.power('magnet'); gate();
+  P.line(); P.rock(); P.snake(); d += 14; P.rock(); P.power('magnet'); gate();
   P.rope(); P.pair(); P.fish(); P.ramp(); gate();
   station('bay');
   // 2. busy bay in front of the town
-  shuffle(['fisher', 'log', 'slalom', 'snake']).forEach((k) => P[k]()); P.power('bubble'); gate();
+  shuffle(['fisher', 'log', 'slalom', 'snake']).forEach((k) => P[k]()); P.power('bubble'); if (rain) P.rain(); gate();
   shuffle(['pair', 'ramp', 'rope']).forEach((k) => P[k]()); P.chest(); gate();
   if (hard) { shuffle(['drift', 'fisher', 'pair']).forEach((k) => P[k]()); gate(); }
   station('town');

@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PAL, model, part, box, cyl, cone, ball, rockGeo, toyMaterial, boatParts } from '../../world/kit.js';
 import { canvasTexture } from './world.js';
 
-export const GATE_COLORS = ['#2795ae', '#d9822b', '#8a65c7'];
+export const GATE_COLORS = ['#1f7f96', '#b35e0d', '#8054c2'];
 
 const merged = {};
 const once = (k, f) => (merged[k] ??= mergeGeometries(f().flat(Infinity)));

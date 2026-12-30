@@ -2,12 +2,13 @@
 // Три патеки, скокови, порти со сметање, прашања на секоја станица и колекција од бисери.
 import * as THREE from 'three';
 import { sound } from '../audio/soundEngine.js';
-import { PAL, model, part, box, cyl, boatParts, buildLynx, softEnvironment } from '../world/kit.js';
+import { PAL, model, part, box, cyl, buildLynx, softEnvironment } from '../world/kit.js';
 import { buildLevel, LANES } from './ohrid/level.js';
 import { createWorld, canvasTexture, flagTexture } from './ohrid/world.js';
 import { buildItem, buildTrout, bubbleMesh } from './ohrid/models.js';
 import { createMath, explainHTML, stationQuestions } from './ohrid/questions.js';
-import { createHud, albumHTML } from './ohrid/hud.js';
+import { createHud, albumHTML, ALBUM, coachHTML } from './ohrid/hud.js';
+import { REWARDS, dressBoat, nextReward } from './ohrid/rewards.js';
 import { createMusic } from './ohrid/music.js';
 import './ohrid/hud.css';
 
@@ -26,7 +27,11 @@ export function createOhridPearlGame(container, { onFinish, ageGroup = '6-8' }) 
   const album = Array.isArray(saved.album) ? saved.album.filter((v) => typeof v === 'string') : [];
   const fresh = [];
   const math = createMath(hard, Number(saved[hard ? 'levelHard' : 'levelEasy']) || 0);
-  const level = buildLevel(hard);
+  const trip = Number(saved.trips) || 0;
+  const night = trip % 2 === 1; // every second trip ends under the stars, the others have the fish rain
+  const oldTotal = Number(saved.total) || 0;
+  const off = new Set(Array.isArray(saved.off) ? saved.off : []);
+  const level = buildLevel(hard, !night);
   const LEN = level.length;
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -40,14 +45,13 @@ export function createOhridPearlGame(container, { onFinish, ageGroup = '6-8' }) 
   scene.environment = softEnvironment(renderer);
   scene.environmentIntensity = 0.7;
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 300);
-  const world = createWorld(scene, { stations: level.stations, length: LEN, lite });
+  const world = createWorld(scene, { stations: level.stations, length: LEN, lite, night });
   const hud = createHud(container);
   const music = createMusic();
 
   // ------------------------------------------------------------- boat and captain
   const boat = new THREE.Group(), hull = new THREE.Group();
   boat.add(hull);
-  hull.add(model(boatParts(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65, side: THREE.DoubleSide })));
   const lynx = buildLynx(), L = lynx.userData;
   lynx.scale.setScalar(1.3);
   lynx.position.set(0, 0.3, 0.1);
@@ -64,6 +68,7 @@ export function createOhridPearlGame(container, { onFinish, ageGroup = '6-8' }) 
     const o = model([part(cyl(0.028, 0.028, 1.5, 7), PAL.woodLight, [s * 0.45, 0, 0], [0, 0, Math.PI / 2]), part(box(0.42, 0.035, 0.17, 0.015), PAL.red, [s * 1.3, 0, 0])]);
     o.rotation.z = -s * 0.36;
     p.add(o);
+    p.userData.oar = o;
     hull.add(p);
     return p;
   });
@@ -72,6 +77,9 @@ export function createOhridPearlGame(container, { onFinish, ageGroup = '6-8' }) 
   shield.visible = false;
   boat.add(shield);
   scene.add(boat);
+  const dress = dressBoat({ hull, lynx, oars, scene });
+  const wear = (total) => dress.set(REWARDS.filter((r) => total >= r.at && !off.has(r.id)).map((r) => r.id));
+  wear(oldTotal);
   const trout = buildTrout();
   trout.scale.setScalar(1.5);
   trout.visible = false;
@@ -84,12 +92,13 @@ export function createOhridPearlGame(container, { onFinish, ageGroup = '6-8' }) 
   // ------------------------------------------------------------- pearls (drawn in one go), rings on the water, particles
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
   const inst = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.count = 0; scene.add(m); return m; };
-  const pearlMesh = inst(new THREE.SphereGeometry(0.37, 22, 16), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.2, emissive: '#efe4ff', emissiveIntensity: 0.42 }), 140);
+  const pearlMesh = inst(new THREE.SphereGeometry(0.42, 22, 16), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.14, emissive: '#efe4ff', emissiveIntensity: night ? 0.45 : 0.24 }), 140);
   pearlMesh.castShadow = true;
   const flat = new THREE.PlaneGeometry(1, 1);
   flat.rotateX(-Math.PI / 2);
   const ringMesh = inst(flat, new THREE.MeshBasicMaterial({ map: ringTexture(), transparent: true, depthWrite: false }), 60);
   const glowMesh = inst(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, depthWrite: false  }), 140);
+  const TINTS = ['#fff6ea', '#ffd3df', '#cfeef5', '#ffcf4a'].map((c) => new THREE.Color(c));
   const bits = [];
   const bitMesh = inst(new THREE.SphereGeometry(0.1, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffffff' }), 320);
   const put = (m, x, y, z, s, sy = s, q = null) => { if (m.count >= m.instanceMatrix.count) return -1; M.compose(V.set(x, y, z), q || Q.identity(), S.set(s, sy, s)); m.setMatrixAt(m.count, M); return m.count++; };
@@ -113,18 +122,30 @@ export function createOhridPearlGame(container, { onFinish, ageGroup = '6-8' }) 
   let pearls = 0, beads = 0, taken = 0, hearts = HEARTS, mult = 1, streak = 0, hits = 0, repairs = 0;
   let safe = 0, cheer = 0, shake = 0, sad = 0, combo = 0, power = null, stop = 0, gate = null, smart = 0, asked = 0, dead = false, boost = 0;
   let currentQ = null, buffered = 0, spray = 0, pops = 0, popN = 0, popT = 0;
+  let rewards = REWARDS.filter((r) => oldTotal >= r.at).length, headYaw = 0, hurt = 0, right = 0, paused = false;
   const told = {};
   const tell = (k, text, ms) => { if (!told[k]) { told[k] = 1; hud.toast(text, ms); } };
   hud.hearts(hearts, HEARTS);
+
+  // one clear goal per trip: the first pearl that is still missing
+  const ORDER = ['silver', 'bay', 'gold', 'smart', 'town', 'kaneo', 'streak', 'hundred', 'calm'];
+  const nextMission = () => ORDER.find((k) => !album.includes(k)) || null;
+  let mission = nextMission(), won = 0;
+  const count = () => ({ smart: [smart, 5], streak: [Math.min(40, streak), 40], hundred: [Math.min(500, pearls), 500] }[mission]);
+  const showMission = () => { const c = mission && count(); hud.mission(mission && `${ALBUM.find((a) => a.id === mission).goal}${c ? ` ${c[0]}/${c[1]}` : ''}`); };
+  showMission();
 
   const PEARL_NAMES = { bay: 'Бисер од Заливот', town: 'Бисер од Градот', kaneo: 'Бисер од Канео', silver: 'Сребрена плашица', gold: 'Златен бисер', smart: 'Паметен бисер', streak: 'Долга низа', hundred: 'Голем ѓердан', calm: 'Мирна вода' };
   function unlock(id) {
     if (album.includes(id)) return;
     album.push(id); fresh.push(id); save();
-    hud.toast(`Нов бисер во колекцијата: ${PEARL_NAMES[id]}!`, 2800);
+    const done = id === mission;
+    hud.toast(done ? `Мисијата е успешна! ${PEARL_NAMES[id]} и +50!` : `Нов бисер: ${PEARL_NAMES[id]}!`, 2800);
+    if (done) { mission = nextMission(); hud.missionDone(); burst(x, 2, -dist, PARTY, 40, 1.6, 1.4); cheer = 1.4; if (mode !== 'done') gain(50, 0); else pearls += 50; }
+    showMission();
     sound.playPerfect();
   }
-  const save = () => store({ ...load(), album, [hard ? 'levelHard' : 'levelEasy']: math.level });
+  const save = () => store({ ...load(), album, total: oldTotal + pearls, off: [...off], [hard ? 'levelHard' : 'levelEasy']: math.level });
   function screen(wx, wy, wz) { V.set(wx, wy, wz).project(camera); return [(V.x * 0.5 + 0.5) * container.clientWidth, (-V.y * 0.5 + 0.5) * container.clientHeight]; }
   function gain(n, count = 1) {
     pearls += n;
@@ -135,29 +156,34 @@ export function createOhridPearlGame(container, { onFinish, ageGroup = '6-8' }) 
       hud.necklace();
       if (hearts < HEARTS) { hearts++; hud.hearts(hearts, HEARTS); hud.pop('Срце!', ...screen(x, 2.6, -dist), 'big'); sound.playCoin(); }
     }
+    const r = REWARDS.filter((q) => oldTotal + pearls >= q.at).length;
+    if (r > rewards) { rewards = r; wear(oldTotal + pearls); save(); hud.pop(`Ново: ${REWARDS[r - 1].name}!`, ...screen(x, 3, -dist), 'big'); sound.playPerfect(); cheer = 1.5; burst(x, 1.5, -dist, PARTY, 36, 1.5, 1.3); }
+    if (mission === 'hundred') showMission();
     if (pearls >= 500) unlock('hundred');
   }
 
   // ------------------------------------------------------------- controls: swipe, tap or arrows
   function move(s) {
-    if (mode !== 'sail') return;
+    if (mode !== 'sail' || paused) return;
     const n = clamp(lane + s, 0, 2);
     if (n !== lane) { lane = n; sound.playHover(); }
   }
   function hop() {
-    if (mode !== 'sail') return;
+    if (mode !== 'sail' || paused) return;
     if (jump) { buffered = 0.25; return; }
     startJump(clamp(speed * 0.84, 6, 15), 2.15);
     sound.playHop?.();
   }
   function startJump(len, h, big = false) {
-    jump = { d: dist, len, h, big };
+    jump = { d: dist, len, h, big, y0: y };
     squash = -0.25;
     burst(x, 0.3, -dist + 0.8, WATER, big ? 26 : 12, big ? 1.4 : 0.9);
   }
   const onKey = (e) => {
     const k = e.key.toLowerCase();
     if (e.repeat || mode !== 'sail') return;
+    if (k === 'p' || k === 'п') { setPause(!paused); return; }
+    if (paused) return;
     if (['arrowleft', 'a', 'а'].includes(k)) move(-1);
     else if (['arrowright', 'd', 'д'].includes(k)) move(1);
     else if (['arrowup', 'w', 'в', 'њ', ' '].includes(k)) hop();
@@ -180,7 +206,14 @@ export function createOhridPearlGame(container, { onFinish, ageGroup = '6-8' }) 
     touch = null;
   };
   const cancel = () => { touch = null; };
-  const hidden = () => { if (document.hidden) music.stop(); else if (mode !== 'wait' && mode !== 'done') music.start(); };
+  function setPause(on) {
+    if (on && mode !== 'sail') return;
+    paused = on;
+    hud.paused(on);
+    if (on) music.stop(); else { clock.getDelta(); music.start(); }
+  }
+  hud.onPause(() => setPause(!paused));
+  const hidden = () => { if (document.hidden) { setPause(true); music.stop(); } else if (!paused && mode !== 'wait' && mode !== 'done') music.start(); };
   function resize() {
     const w = container.clientWidth || 800, h = container.clientHeight || 600;
     renderer.setSize(w, h);
@@ -203,9 +236,9 @@ export function createOhridPearlGame(container, { onFinish, ageGroup = '6-8' }) 
     const { name, fact, list } = stationQuestions(s.id, hard);
     const last = s.id === 'kaneo';
     const n = `Станица ${level.stations.indexOf(s) + 1} од 3`;
-    const a = await ask({ kicker: n, title: name, fact, q: list[0], button: 'Следно прашање' });
+    const a = await ask({ kicker: n, title: name, fact, q: list[0] });
     if (dead) return;
-    const b = await ask({ kicker: 'Пресметај за да продолжиш', title: name, q: list[1], button: last ? 'Слави со Рисче!' : 'Плови понатаму!' });
+    const b = await ask({ kicker: 'Пресметај за да продолжиш', title: name, q: list[1] });
     if (dead) return;
     if (a) unlock(s.id);
     asked += Number(a) + Number(b);
@@ -217,12 +250,13 @@ export function createOhridPearlGame(container, { onFinish, ageGroup = '6-8' }) 
     modeT = 0;
     if (last) { mode = 'arrive'; sound.playPerfect(); } else { mode = 'sail'; boost = 1.6; safe = 1.5; sound.playGo(); }
   }
+  const ride = (time) => { power = { kind: 'trout', left: 1, time }; };
   async function repair() {
     mode = 'ask'; modeT = 0; repairs++; power = null; jump = null; gate = null; hud.math(null); hud.power(null);
     await new Promise((r) => { setTimeout(r, 900); });
     if (dead) return;
     const q = math.next();
-    const ok = await ask({ kicker: 'Кајчето мора на поправка', title: 'Реши за да го поправиш!', q, button: 'Плови пак!' });
+    const ok = await ask({ kicker: 'Кајчето мора на поправка', title: 'Реши за да го поправиш!', q });
     if (dead) return;
     math.result(ok);
     hearts = HEARTS; hud.hearts(hearts, HEARTS);
@@ -235,7 +269,7 @@ export function createOhridPearlGame(container, { onFinish, ageGroup = '6-8' }) 
     knock(it);
     sound.playThud(); sound.playSplash?.();
     if (power?.kind === 'bubble') { power = null; hud.power(null); safe = 1.2; hud.pop('Меурот те спаси!', ...screen(x, 2.5, -dist)); burst(x, 1, -dist, ['#dff6ff', '#9fd8ff'], 24, 1.2); return; }
-    hits++; hearts--; streak = 0; combo = 0; safe = 2; shake = 1; sad = 1.2; speed *= 0.35;
+    hits++; hearts--; streak = 0; combo = 0; safe = hurt = 2; shake = 1; sad = 1.2; speed *= 0.35;
     if (mult > 1) { mult--; hud.mult(mult); }
     hud.hearts(hearts, HEARTS);
     hud.flash('#ff8a72');
@@ -254,20 +288,28 @@ export function createOhridPearlGame(container, { onFinish, ageGroup = '6-8' }) 
     it.result = ok;
     gate = null;
     if (ok) {
-      smart++;
+      smart++; right++;
+      if (mission === 'smart') showMission();
       mult = Math.min(4, mult + 1);
       hud.mult(mult);
       gain(5, 0);
       cheer = 1.3; boost = 1.2;
+      // the right answer throws the boat into the air, through five new pearls
+      startJump(13, 2.7);
+      const arc = Array.from({ length: 5 }, (_, i) => { const s = (i + 0.7) / 5.4; return { type: 'pearl', lane, x: LANES[lane], y: 10.8 * s * (1 - s), d: dist + s * 13, phase: i }; });
+      const spot = pearlItems.findIndex((p, i) => i >= pFirst && p.d > dist);
+      pearlItems.splice(spot < 0 ? pearlItems.length : spot, 0, ...arc);
+      pearlItems.sort((a, b) => a.d - b.d);
+      if (right === 3) { right = 0; ride(5); hud.toast('Три точни! Пастрмката доаѓа!', 2600); }
       sound.playPerfect();
       hud.flash('#d9ffc4');
       const p = screen(x, 2.6, -dist);
-      hud.pop(`Точно! Бисери ×${mult}`, p[0], p[1], 'big');
+      hud.pop(`Точно! ×${mult}`, p[0], p[1], 'big');
       for (const l of [-1.3, 1.3]) burst(x + l, 3, -dist - 2, PARTY, 22, 1.4);
       if (smart >= 5) unlock('smart');
     } else {
-      sad = 1; speed *= 0.6;
-      if (mult > 1) { mult--; hud.mult(mult); }
+      sad = 1; right = 0;
+      if (hard && mult > 1) { mult--; hud.mult(mult); }
       sound.playGentleOops();
       burst(x, 0.4, -dist - 1, WATER, 20, 1.1);
     }
@@ -295,8 +337,9 @@ export function createOhridPearlGame(container, { onFinish, ageGroup = '6-8' }) 
       sound.playPerfect(); unlock('gold');
       return;
     }
-    if (it.type === 'fish' && dx < 1.5 && Math.abs(dz) < 2.2 && y > 0.55) {
+    if (it.type === 'fish' && dx < 1.5 && Math.abs(dz) < 2.2 && (it.rain || y > 0.55)) {
       it.gone = true; it.g.visible = false;
+      if (it.rain) { gain(3 * mult, 1); popN += 3 * mult; popT = 0.28; combo = (combo + 1) % 8; sound.playCombo(combo); burst(x, y + 1, -dist - 1, ['#ffffff', '#c8d8e4'], 10); return; }
       gain(5 * mult, 5); cheer = 1.2; sound.playPerfect();
       burst(x, y + 1, -dist - 1, ['#ffffff', '#c8d8e4'], 24, 1.2);
       hud.pop('Плашица!', ...screen(x, y + 2, -dist), 'big');
@@ -309,13 +352,14 @@ export function createOhridPearlGame(container, { onFinish, ageGroup = '6-8' }) 
     mode = 'done';
     music.stop();
     if (hits === 0) unlock('calm');
+    store({ ...load(), trips: trip + 1 });
     save();
     const need = [Math.ceil(level.gates * 0.6), Math.ceil(level.totalPearls * 0.55)];
-    const goals = [['Стигна до Канео', true], [`Точни порти: ${smart} од ${level.gates} (треба ${need[0]})`, smart >= need[0]], [`Собрани бисери: ${taken} (треба ${need[1]})`, taken >= need[1]]];
+    const goals = [['Стигна до Канео', true], [`Точни порти: ${smart} од ${level.gates} (треба ${need[0]})`, smart >= need[0]], [`Фатени ${Math.min(100, Math.round((taken / level.totalPearls) * 100))}% од бисерите (треба 55%)`, taken >= need[1]]];
     onFinish({
       won: true, stars: goals.filter((g) => g[1]).length, score: pearls * 10,
       summary: `Твојот ѓердан има ${pearls} бисери!`,
-      detailsHTML: `<ul class="od-goals">${goals.map(([s, ok]) => `<li class="${ok ? 'ok' : ''}">${ok ? '★' : '☆'} ${s}</li>`).join('')}</ul>${albumHTML(album, fresh)}`,
+      detailsHTML: `${nextReward(oldTotal + pearls)}<ul class="od-goals">${goals.map(([s, ok]) => `<li class="${ok ? 'ok' : ''}">${ok ? '★' : '☆'} ${s}</li>`).join('')}</ul><p class="od-next-trip">Следниот пат: ${night ? 'дожд од сребрени рипки!' : 'ноќна пловидба!'}</p>${albumHTML(album, fresh, mission)}`,
     });
   }
 
@@ -328,15 +372,14 @@ export function createOhridPearlGame(container, { onFinish, ageGroup = '6-8' }) 
     const st = level.stations[stop];
     if (mode === 'sail') {
       const p = dist / LEN;
-      let want = lerp(SPEED[0], SPEED[1], p) * (dist < 60 ? 0.8 : 1);
-      if (gate) want *= hard ? 0.62 : 0.56; // time to think
-      if (power?.kind === 'trout') want *= gate ? 1 : 1.45;
+      let want = lerp(SPEED[0], SPEED[1], p);
+      if (power?.kind === 'trout') want *= 1.45;
       if (boost > 0) { boost -= dt; want *= 1.25; }
       const left = st.d - dist;
       if (left < 26) { want = Math.min(want, Math.max(0.8, left * 0.62)); lane = 1; if (power && power.kind !== 'bubble') power.left = 0; }
       speed += (want - speed) * Math.min(1, dt * (left < 26 ? 4 : 2.2));
       if (left < 0.6) { mode = 'ask'; modeT = 0; jump = null; hud.math(null); const s = st; sound.playPerfect(); setTimeout(() => { if (!dead) visit(s); }, 1300); }
-      if (dist < 24) tell('swipe', 'Повлечи лево или десно', 3200);
+      if (power?.kind !== 'trout' && !told.swipe) { told.swipe = 1; hud.coach(coachHTML('side'), 3400); }
     } else if (mode === 'wait') speed = 0;
     else { speed *= 1 - Math.min(1, dt * 3); }
     if (mode === 'arrive') {
@@ -357,7 +400,7 @@ export function createOhridPearlGame(container, { onFinish, ageGroup = '6-8' }) 
         squash = jump.big ? 0.42 : 0.28; if (jump.big) shake = 0.5;
         jump = null; y = 0;
         if (buffered > 0) { buffered = 0; hop(); }
-      } else y = 4 * jump.h * s * (1 - s);
+      } else y = 4 * jump.h * s * (1 - s) + jump.y0 * (1 - s);
     } else y = Math.max(0, y - dt * 6);
     buffered = Math.max(0, buffered - dt);
     squash += -squash * Math.min(1, dt * 7);
@@ -372,7 +415,8 @@ export function createOhridPearlGame(container, { onFinish, ageGroup = '6-8' }) 
     boat.rotation.set((jump ? (0.5 - s) * (jump.big ? 0.75 : 0.6) : Math.sin(t * 1.7) * 0.03 + speed * 0.004), clamp(-vx * 0.032, -0.5, 0.5), clamp(-vx * 0.03, -0.45, 0.45) + Math.sin(t * 1.5) * 0.025 + Math.sin(t * 24) * 0.12 * sad * (safe > 0 ? 1 : 0));
     if (jump?.big) boat.rotation.y += Math.sin(s * Math.PI) * 0.35;
     hull.scale.set(1 + squash * 0.35, 1 - squash * 0.6, 1 + squash * 0.35);
-    hull.visible = safe <= 0 || safe > 1.6 || Math.floor(t * 11) % 3 !== 0;
+    hurt = Math.max(0, hurt - dt);
+    hull.visible = hurt <= 0 || hurt > 1.6 || Math.floor(t * 11) % 3 !== 0;
     const row = t * (2.4 + speed * 0.32);
     oars.forEach((o, i) => { const k = i ? 1 : -1; o.rotation.y = Math.sin(row) * 0.55 * k; o.rotation.z = (jump ? 0.7 + Math.sin(t * 30) * 0.3 : Math.cos(row) * 0.18) * k; });
     const visiting = mode === 'ask' || mode === 'arrive' || mode === 'done';
@@ -382,10 +426,13 @@ export function createOhridPearlGame(container, { onFinish, ageGroup = '6-8' }) 
     const arms = sad > 0 ? 0.25 : jump ? 2.6 : cheer > 0 ? 2.5 : 0.55;
     L.armL.rotation.z += (-(mode === 'wait' ? 0.5 : arms) - (cheer > 0 ? Math.sin(t * 16) * 0.3 : Math.sin(row) * 0.15) - L.armL.rotation.z) * Math.min(1, dt * 12);
     L.armR.rotation.z += ((mode === 'wait' ? 2.5 + Math.sin(t * 8) * 0.4 : arms) + (cheer > 0 ? Math.sin(t * 16) * 0.3 : 0) - L.armR.rotation.z) * Math.min(1, dt * 12);
-    L.head.rotation.set(sad > 0 ? 0.35 : 0, 0, clamp(-vx * 0.03, -0.35, 0.35) + Math.sin(t * 1.6) * 0.05);
+    headYaw += ((cheer > 0 && mode === 'sail' ? 2.3 : 0) - headYaw) * Math.min(1, dt * 9); // looks back and smiles at the player
+    lynx.scale.y = 1.3 * (cheer > 0 ? 1 + 0.08 * Math.sin(t * 18) : 1);
+    L.head.rotation.set(sad > 0 ? 0.35 : 0, headYaw, clamp(-vx * 0.03, -0.35, 0.35) + Math.sin(t * 1.6) * 0.05);
     const cp = cloth.geometry.attributes.position;
     for (let i = 0; i < cp.count; i++) { const u = cp.getX(i) + 0.31; cp.setZ(i, Math.sin(u * 9 - t * 9) * 0.11 * u); }
     cp.needsUpdate = true;
+    flag.visible = mode !== 'wait'; // it would hide the face on the start screen
     flag.rotation.y = -Math.PI / 2 + 0.45 - vx * 0.05;
 
     // power-ups
@@ -394,6 +441,7 @@ export function createOhridPearlGame(container, { onFinish, ageGroup = '6-8' }) 
       if (power.left <= 0) { if (power.kind === 'trout') safe = Math.max(safe, 1.2); power = null; hud.power(null); } else hud.power(power.kind, power.left);
     }
     music.lively(power?.kind === 'trout' ? 1 : 0);
+    dress.update(t, x, y, bz, speed);
     shield.visible = power?.kind === 'bubble';
     shield.scale.setScalar(1 + Math.sin(t * 5) * 0.03);
     const pull = power?.kind === 'trout';
@@ -427,26 +475,28 @@ export function createOhridPearlGame(container, { onFinish, ageGroup = '6-8' }) 
       if (it.type === 'gate') {
         g.userData.gates.forEach((q, l) => { q.position.y = Math.sin(t * 1.6 + l) * 0.05; if (it.gone) { const good = it.q.choices[l] === it.q.answer; q.scale.setScalar(q.scale.x + ((good ? 1.12 : 0.6) - q.scale.x) * Math.min(1, dt * 8)); if (!good) q.position.y -= 0.6 * (1.4 - q.scale.x); } });
         if (dz < -3.6) { g.visible = false; continue; }
-        if (!it.q && dz < (hard ? 70 : 50) && mode === 'sail') { it.q = math.next(); currentQ = it.q; gate = it; g.userData.gates.forEach((q, l) => q.userData.write(it.q.choices[l])); hud.math(it.q); sound.playHint(); }
+        if (!it.q && dz < (hard ? 104 : 80) && mode === 'sail') { it.q = math.next(); currentQ = it.q; gate = it; g.userData.gates.forEach((q, l) => q.userData.write(it.q.choices[l])); hud.math(it.q); sound.playHint(); }
       } else if (dz < 62 && dz > -6 && it.type !== 'fish') { const w = { rope: 0, ramp: 0, log: 3.4, drift: 3.4 }[it.type] ?? 3.5; if (w) put(ringMesh, it.x, 0.14, -it.d, w * (1 + Math.sin(t * 2.2 + it.phase) * 0.06)); }
-      if ((it.type === 'log' || it.type === 'rope') && dz < 22) tell('jump', 'Повлечи нагоре за скок!', 3000);
+      if ((it.type === 'log' || it.type === 'rope') && dz < 22) !told.jump && (told.jump = 1, hud.coach(coachHTML('up'), 2600));
       if (it.type === 'ramp' && dz < 30) tell('ramp', 'Качи се на рампата и полетај!');
       if (mode === 'sail' && !it.gone && dz < 4 && dz > -4) meet(it, dz);
     }
 
     // pearls
     pearlMesh.count = glowMesh.count = 0;
-    while (pFirst < pearlItems.length && pearlItems[pFirst].d < dist - 8) { if (!pearlItems[pFirst].gone) streak = 0; pFirst++; }
+    while (pFirst < pearlItems.length && pearlItems[pFirst].d < dist - 8) { pFirst++; }
     const magnet = power?.kind === 'magnet' || pull;
     for (let i = pFirst; i < pearlItems.length; i++) {
       const p = pearlItems[i], dz = p.d - dist;
       if (dz > 85) break;
       if (p.gone) continue;
+      if (dz < -1.5 && !p.passed) { p.passed = true; if (Math.abs(p.x - x) < 1.5 && streak) { streak = 0; if (mission === 'streak') showMission(); } } // only pearls in your own lane count as missed
       if (magnet && dz < 13 && mode === 'sail') p.pull = true;
       if (p.pull) { const k = 1 - Math.exp(-9 * dt); p.x += (x - p.x) * k; p.y += (y - p.y) * k; p.d += (dist - p.d) * k; }
       const wy = p.y + 0.78 + Math.sin(t * 2.8 + p.phase) * 0.1, near = dz < 0 ? 1 : 1 + Math.sin(t * 5 + p.d) * 0.05;
-      put(pearlMesh, p.x, wy, -p.d, near);
-      put(glowMesh, p.x, wy, -p.d - 0.45, 1.5, 1.5);
+      const pn = put(pearlMesh, p.x, wy, -p.d, near);
+      if (pn >= 0) pearlMesh.setColorAt(pn, TINTS[i % 10 === 4 ? 3 : i % 3]);
+      put(glowMesh, p.x, wy, -p.d - 0.5, 1.25, 1.25);
       if (dz < 50 && p.y < 0.3) put(ringMesh, p.x, 0.12, -p.d, 1.25);
       if (mode === 'sail' && Math.abs(dz) < 1.4 && Math.abs(p.x - x) < 1.35 && Math.abs(p.y - y) < 1.35) {
         p.gone = true; taken++; streak++; combo = (combo + 1) % 8;
@@ -454,11 +504,12 @@ export function createOhridPearlGame(container, { onFinish, ageGroup = '6-8' }) 
         sound.playCombo(combo);
         burst(p.x, wy, -p.d, ['#ffffff', '#ffd9e4', '#bff0ee'], 7, 0.8, 0.7);
         popN += mult; popT = 0.28;
-        cheer = Math.max(cheer, streak % 10 === 0 ? 0.7 : 0);
-        if (streak >= 25) unlock('streak');
+        cheer = Math.max(cheer, streak % 10 === 0 ? 1 : 0);
+        if (mission === 'streak') showMission();
+        if (streak >= 40) unlock('streak');
       }
     }
-    if (popN) { popT -= dt; if (popT <= 0) { hud.pop(`+${popN}`, ...screen(x + (pops++ % 2 ? 0.7 : -0.7), y + 2.2, bz)); popN = 0; } }
+    if (popN) { popT -= dt; if (popT <= 0) { hud.pop(`+${popN}`, ...screen(x + (pops++ % 2 ? 0.7 : -0.7), y + 2.2, bz)); popN = 0; hud.fly(...screen(x, y + 1.4, bz)); } }
 
     bitMesh.count = 0;
     for (let i = bits.length - 1; i >= 0; i--) {
@@ -477,7 +528,7 @@ export function createOhridPearlGame(container, { onFinish, ageGroup = '6-8' }) 
     const tall = camera.aspect < 0.8;
     if (mode === 'wait') {
       const a = calm ? -0.5 : -0.55 + Math.sin(t * 0.2) * 0.14;
-      wantP.set(Math.sin(a) * (tall ? 8 : 6.6), 2.6, Math.cos(a) * (tall ? 8.5 : 6.4)); wantL.set(tall ? -0.5 : 1.2, tall ? -0.6 : 0.7, -4);
+      wantP.set(Math.sin(a) * (tall ? 9.5 : 7), 2.6, Math.cos(a) * (tall ? 10 : 6.8)); wantL.set(tall ? -0.9 : 0.5, tall ? -1.6 : -0.7, -4);
     } else if (visiting && !(repairs && hearts <= 0)) {
       const v = world.stationView[level.stations[Math.min(2, mode === 'ask' ? stop : 2)].id];
       const drift = calm ? 0 : Math.sin(modeT * 0.22) * 1.2;
@@ -507,16 +558,23 @@ export function createOhridPearlGame(container, { onFinish, ageGroup = '6-8' }) 
     // weaker devices: draw fewer pixels instead of dropping frames
     slow = clamp(slow + (dt > 0.027 && dt < 0.2 ? 1 : -1), 0, 45);
     if (slow === 45 && ratio > 0.8) { ratio = Math.max(0.8, ratio * 0.75); renderer.setPixelRatio(ratio); slow = 0; }
-    step(Math.min(0.05, dt));
+    if (!paused) step(Math.min(0.05, dt));
     renderer.render(scene, camera);
   }
   loop();
-  if (import.meta.env.DEV) window.__ohrid = { level, things, pearlItems, step, move, hop, q: () => currentQ, jumpNow: () => jump, renderer, state: () => ({ mode, dist, LEN, lane, x, y, speed, pearls, taken, total: level.totalPearls, hearts, hits, repairs, smart, gates: level.gates, stop, power: power?.kind, album: [...album], t, gate: gate && gate.d }) };
+  if (import.meta.env.DEV) window.__ohrid = { level, setPause, isPaused: () => paused, things, pearlItems, step, move, hop, q: () => currentQ, jumpNow: () => jump, renderer, state: () => ({ mode, dist, LEN, lane, x, y, speed, pearls, taken, total: level.totalPearls, hearts, hits, repairs, smart, gates: level.gates, stop, power: power?.kind, album: [...album], t, gate: gate && gate.d }) };
 
   return {
     /** The scene is already alive behind the start card; this starts the trip. */
-    begin() { mode = 'sail'; modeT = 0; lane = 1; clock.getDelta(); music.start(); },
+    begin() { mode = 'sail'; modeT = 0; lane = 1; speed = 8; ride(6); safe = 1; cheer = 1; clock.getDelta(); music.start(); hud.pop('Држи се!', container.clientWidth / 2, container.clientHeight * 0.4, 'big'); },
+    /** What the start card shows: tonight's mission and the boat parts earned so far. */
+    fillStart(el) {
+      const goal = mission && ALBUM.find((a) => a.id === mission).goal;
+      el.innerHTML = `<span class="od-start-line">${night ? 'Денес: ноќна пловидба!' : 'Денес: дожд од сребрени рипки!'}</span>${goal ? `<span class="od-start-mission">Мисија: ${goal}</span>` : ''}<span class="od-closet">${REWARDS.map((r) => (oldTotal >= r.at ? `<button type="button" data-r="${r.id}" class="${off.has(r.id) ? '' : 'on'}" aria-pressed="${!off.has(r.id)}">${r.icon}<b>${r.name}</b></button>` : `<span class="locked">${r.icon}<b>уште ${r.at - oldTotal}</b></span>`)).join('')}</span>`;
+      el.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.r; if (off.has(k)) off.delete(k); else off.add(k); b.classList.toggle('on', !off.has(k)); b.setAttribute('aria-pressed', String(!off.has(k))); wear(oldTotal); save(); sound.playClick(); }));
+    },
     destroy() {
+      if (mode !== 'done' && mode !== 'wait') save();
       dead = true;
       cancelAnimationFrame(raf);
       ro.disconnect();
@@ -534,7 +592,7 @@ export function createOhridPearlGame(container, { onFinish, ageGroup = '6-8' }) 
 
 const glowTexture = () => canvasTexture(64, 64, (x) => {
   const g = x.createRadialGradient(32, 32, 8, 32, 32, 32);
-  g.addColorStop(0, 'rgba(255,235,240,.5)'); g.addColorStop(1, 'rgba(255,235,240,0)');
+  g.addColorStop(0, 'rgba(255,235,240,.28)'); g.addColorStop(1, 'rgba(255,235,240,0)');
   x.fillStyle = g; x.fillRect(0, 0, 64, 64);
 });
 const ringTexture = () => canvasTexture(128, 128, (x) => {

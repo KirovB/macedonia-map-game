@@ -366,15 +366,15 @@ export function hullGeo(L = 2.7, W = 1.05, H = 0.5, thick = 0) {
   g.computeVertexNormals();
   return g;
 }
-export function boatParts() {
-  const a = [part(hullGeo(), PAL.wood), part(hullGeo(2.62, 1.05, 0.5, 0.05), PAL.woodLight)];
+export function boatParts(wood = PAL.wood, trim = PAL.red) {
+  const a = [part(hullGeo(), wood), part(hullGeo(2.62, 1.05, 0.5, 0.05), PAL.woodLight)];
   const rail = (side) => {
     const pts = [];
     const p = hullGeo().attributes.position;
     for (let i = 0; i <= 26; i++) { const q = i * 13 + (side < 0 ? 0 : 12); pts.push(new THREE.Vector3(p.getX(q), p.getY(q), p.getZ(q))); }
     return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.038, 7);
   };
-  a.push(part(rail(-1), PAL.red), part(rail(1), PAL.red));
+  a.push(part(rail(-1), trim), part(rail(1), trim));
   for (const z of [-0.5, 0.15, 0.8]) a.push(part(box(0.86, 0.05, 0.2, 0.015), PAL.woodDark, [0, 0.36, z]));
   a.push(part(box(0.62, 0.04, 1.9, 0.01), PAL.woodDark, [0, 0.13, 0.05]));
   return a;
