@@ -1,0 +1,18 @@
+.df-hud .sf-coin { flex: none; }
+.df-goal { position: absolute; top: 10px; left: 50%; translate: -50% 0; min-width: 230px; padding: 5px 22px 11px; border-radius: 26px; background: #fffdf5; box-shadow: 0 7px 0 #1b8f97, var(--lift); text-align: center; }
+.df-goal[hidden] { display: none; }
+.df-goal small { display: block; font-size: 0.86rem; font-weight: 800; color: #6d5a43; }
+.df-goal b { display: block; font-size: clamp(2rem, 6vw, 2.9rem); line-height: 1; }
+.df-goal.new { animation: od-drop 0.35s cubic-bezier(0.2, 1.5, 0.5, 1); }
+.df-goal.win { box-shadow: 0 7px 0 #57a03c, 0 0 0 8px #d8f3b8, var(--lift); }
+.df-goal.no { animation: od-shake 0.18s 3; box-shadow: 0 7px 0 #d2432d, var(--lift); }
+.df-sum { min-height: 1.5em; font-size: 1.15rem; font-weight: 800; white-space: nowrap; }
+.df-bar { height: 10px; margin-top: 3px; border-radius: 9px; background: #e4ddcc; overflow: hidden; }
+.df-bar i { display: block; height: 100%; width: 0; border-radius: 9px; background: #2aa5ad; transition: width 0.2s; }
+.df-casts { letter-spacing: 1px; }
+.df-casts svg { width: 15px; height: 19px; fill: none; stroke: #d9cdb8; stroke-width: 3.2; stroke-linecap: round; }
+.df-casts svg.on { stroke: #1b7c97; }
+.df-hud .od-toast { bottom: 24px; }
+@media (min-width: 761px) { .df-hud .od-toast { left: 84px; max-width: 28vw; } }
+@media (max-width: 760px) { .df-hud .sf-top { flex-direction: row; } .df-hud .sf-chip { padding: 3px 10px; font-size: 0.95rem; } .df-goal { top: 56px; min-width: 200px; } .df-hud .od-toast { bottom: 76px; font-size: 0.98rem; padding: 7px 18px; } }
+@media (max-height: 520px) { .df-goal { top: 126px; left: 12px; translate: 0; min-width: 150px; padding: 3px 18px 8px; } .df-goal b { font-size: 1.7rem; } .df-sum { font-size: 1rem; } .df-hud .od-toast { bottom: 10px; } }

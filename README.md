@@ -15,7 +15,7 @@ An interactive, kid-friendly (ages 6–12) **3D Three.js Toy Diorama + animated 
   4. **Полошки крај** — *Спуст од Шар Планина* (`pologSkiGame.js`): 3D alpine ski slalom on Popova Šapka.
   5. **Вардарски крај** — *Берба во Тиквешија* (`vardarHarvestGame.js`): 3D sunny grape harvest in Tikveš.
   6. **Источен крај** — *Воден лавиринт во Кочани* (`eastRiceGame.js`): Animated SVG hydraulic canal puzzle watering Kočani's rice terraces.
-  7. **Југоисточен крај** — *Рибар на Дојранско Езеро* (`southeastDojranGame.js`): 3D traditional reed-enclosure (*мандра*) fishing on Lake Dojran.
+  7. **Дојран** — *Дојрански рибар* (`dojranLakeGame.js`): steer the hook past the fish to the treasure on the lake bed, then on the way up collect fish whose numbers add up exactly to the target, and swipe the catch out of the air. Coins unlock helpers such as the cormorant.
   8. **Североисточен крај** — *Сончевиот календар Кокино* (`northeastKokinoGame.js`): 3D astronomical sun-alignment puzzle at the ancient Kokino observatory.
 
 ## The "handcrafted miniature" look

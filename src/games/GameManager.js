@@ -8,7 +8,7 @@ import { createPelagonijaMosaicGame } from './pelagonijaMosaicGame.js';
 import { createPologSkiGame } from './pologSkiGame.js';
 import { createVardarHarvestGame } from './vardarHarvestGame.js';
 import { createEastRiceGame } from './eastRiceGame.js';
-import { createSoutheastDojranGame } from './southeastDojranGame.js';
+import { createDojranLakeGame } from './dojranLakeGame.js';
 import { createNortheastKokinoGame } from './northeastKokinoGame.js';
 import { createStrumicaFarmGame } from './strumicaFarmGame.js';
 import { getRegionEmblemSVG, getMascotSVG } from '../map/regionEmblems.js';
@@ -21,7 +21,7 @@ const GAME_FACTORIES = {
   'polog-ski': createPologSkiGame,
   'vardar-harvest': createVardarHarvestGame,
   'east-rice': createEastRiceGame,
-  'southeast-dojran': createSoutheastDojranGame,
+  'dojran-lake': createDojranLakeGame,
   'strumica-farm': createStrumicaFarmGame,
   'northeast-kokino': createNortheastKokinoGame,
 };
